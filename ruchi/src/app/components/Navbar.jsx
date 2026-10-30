@@ -362,7 +362,7 @@ const Navbar = () => {
 
   return (
     <>
-      <div className="bg-gradient-to-r from-red-500 to-orange-500 text-white py-2 px-3 sm:px-4 w-full overflow-hidden">
+      <div className="bg-gradient-to-r from-red-500 to-orange-500 text-white pt-[max(0.5rem,env(safe-area-inset-top,0.5rem))] pb-2 px-3 sm:px-4 w-full overflow-hidden">
         <div className="max-w-7xl mx-auto flex justify-between items-center text-xs sm:text-sm gap-2">
           <div className="flex items-center gap-2 sm:gap-4 flex-wrap shrink truncate">
             <div className="flex items-center gap-1.5 shrink-0">
