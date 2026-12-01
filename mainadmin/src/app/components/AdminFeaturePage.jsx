@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   CheckCircle,
   Clipboard,
@@ -8,7 +8,6 @@ import {
   ExternalLink,
   FileText,
   Eye,
-  Filter,
   MoreVertical,
   RefreshCw,
   Search,
@@ -20,19 +19,21 @@ import {
   Users,
   Activity,
   AlertCircle,
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
+  AlertTriangle,
 } from "lucide-react";
 import SuperLayout from "../SuperLayout/page";
 import { statusStyles } from "../data/mainAdmin";
 import { exportRowsToExcel } from "../lib/excel";
 import { getUploadUrl } from "../lib/api";
 
-const cardTone = [
-  "bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-500/20",
-  "bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/20",
-  "bg-gradient-to-br from-amber-500 to-amber-600 text-white shadow-lg shadow-amber-500/20",
-  "bg-gradient-to-br from-rose-500 to-rose-600 text-white shadow-lg shadow-rose-500/20",
-  "bg-gradient-to-br from-violet-500 to-violet-600 text-white shadow-lg shadow-violet-500/20",
-  "bg-gradient-to-br from-cyan-500 to-cyan-600 text-white shadow-lg shadow-cyan-500/20",
+const iconTones = [
+  "bg-emerald-50 text-emerald-600 border-emerald-100",
+  "bg-blue-50 text-blue-600 border-blue-100",
+  "bg-amber-50 text-amber-600 border-amber-100",
+  "bg-rose-50 text-rose-600 border-rose-100",
 ];
 
 const getRowKey = (row, index) => row.id || row.name || row.caseId || row.orderId || index;
@@ -61,7 +62,9 @@ const formatValue = (value) => {
 };
 
 const visibleEntries = (record) =>
-  Object.entries(record || {}).filter(([key, value]) => key !== "password" && key !== "raw" && value !== undefined);
+  Object.entries(record || {}).filter(
+    ([key, value]) => key !== "password" && key !== "raw" && value !== undefined
+  );
 
 const documentLabels = {
   fssaiDocument: "FSSAI License",
@@ -81,7 +84,8 @@ const documentLabels = {
 };
 
 const documentKeyPattern = /(document|photo|certificate|cheque|pdf|panCard|aadhaar|insurance|license)/i;
-const documentPathPattern = /^(https?:\/\/|\/uploads\/|uploads\/|data:image\/|data:application\/pdf|.*\.(pdf|png|jpe?g|webp|gif)(\?.*)?$)/i;
+const documentPathPattern =
+  /^(https?:\/\/|\/uploads\/|uploads\/|data:image\/|data:application\/pdf|.*\.(pdf|png|jpe?g|webp|gif)(\?.*)?$)/i;
 
 const getRowDocuments = (row) => {
   const source = row?.raw || row || {};
@@ -110,16 +114,16 @@ function DetailValue({ value, depth = 0 }) {
     if (value.length === 0) {
       return <p className="text-sm font-medium text-slate-500">Not available</p>;
     }
-
     if (value.every(isPlainValue)) {
       return <p className="break-words text-sm font-semibold text-slate-900">{formatValue(value)}</p>;
     }
-
     return (
       <div className="space-y-3">
         {value.map((item, index) => (
-          <div key={index} className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm transition-all hover:shadow-md">
-            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">Item {index + 1}</p>
+          <div key={index} className="rounded-xl border border-slate-200/80 bg-white p-4">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">
+              Item {index + 1}
+            </p>
             <DetailValue value={item} depth={depth + 1} />
           </div>
         ))}
@@ -132,13 +136,14 @@ function DetailValue({ value, depth = 0 }) {
     if (entries.length === 0) {
       return <p className="text-sm font-medium text-slate-500">Not available</p>;
     }
-
     return (
-      <div className={depth === 0 ? "grid gap-4 sm:grid-cols-2" : "space-y-3"}>
+      <div className={depth === 0 ? "grid gap-3 sm:grid-cols-2" : "space-y-2.5"}>
         {entries.map(([key, nestedValue]) => (
-          <div key={key} className="rounded-xl border border-slate-100 bg-gradient-to-br from-slate-50 to-white p-4 transition-all hover:shadow-sm">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{humanizeKey(key)}</p>
-            <div className="mt-2">
+          <div key={key} className="rounded-xl border border-slate-200/70 bg-slate-50/70 p-3.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              {humanizeKey(key)}
+            </p>
+            <div className="mt-1.5">
               <DetailValue value={nestedValue} depth={depth + 1} />
             </div>
           </div>
@@ -153,8 +158,10 @@ function DetailValue({ value, depth = 0 }) {
 export function StatusBadge({ value }) {
   const style = statusStyles[value] || "bg-slate-100 text-slate-700 border-slate-200";
   return (
-    <span className={`inline-flex max-w-full items-center rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm ${style}`}>
-      <span className="mr-1 h-1.5 w-1.5 rounded-full bg-current opacity-60" />
+    <span
+      className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${style}`}
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-current opacity-75" />
       {value}
     </span>
   );
@@ -171,29 +178,35 @@ function ViewDetailsPopup({ title, row, columns, onClose, onApprove, onReject, a
   const rawEntries = visibleEntries(fullRecord);
 
   return (
-    <div className="fixed inset-0 z-[100] flex animate-in fade-in-0 zoom-in-95 items-end justify-center bg-slate-950/70 px-2 py-3 backdrop-blur-md duration-200 sm:items-center sm:px-3 sm:py-6">
-      <div className="admin-modal w-full max-w-3xl overflow-hidden rounded-xl border border-white/20 bg-white shadow-2xl transition-all sm:rounded-2xl">
-        <div className="flex items-start justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-800 via-slate-900 to-slate-800 p-4 text-white sm:gap-4 sm:p-5">
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/50 px-2 py-3 backdrop-blur-xs sm:items-center sm:px-4 sm:py-6 animate-page-in">
+      <div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 bg-white px-5 py-4">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/50">Record details</p>
-            <h2 className="mt-1 break-words text-xl font-bold tracking-tight sm:text-2xl">{title}</h2>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">
+              Record Details
+            </p>
+            <h2 className="mt-0.5 break-words text-lg sm:text-xl font-bold text-slate-900">
+              {title}
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-2 text-white/60 transition-all hover:bg-white/15 hover:text-white hover:scale-105"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
             aria-label="Close view popup"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="max-h-[78vh] space-y-4 overflow-y-auto p-4 sm:max-h-[70vh] sm:space-y-5 sm:p-7">
-          <div className="grid gap-4 sm:grid-cols-2">
+        <div className="max-h-[75vh] space-y-4 overflow-y-auto p-4 sm:p-6 bg-slate-50/40">
+          <div className="grid gap-3 sm:grid-cols-2">
             {columns.map((column) => (
-              <div key={column.key} className="rounded-xl border border-slate-100 bg-gradient-to-br from-slate-50 to-white p-4 shadow-sm">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{column.label}</p>
-                <div className="mt-2 min-w-0 break-words text-sm font-semibold text-slate-900">
+              <div key={column.key} className="rounded-xl border border-slate-200/80 bg-white p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  {column.label}
+                </p>
+                <div className="mt-1.5 min-w-0 break-words text-sm font-semibold text-slate-900">
                   {renderCellValue(row, column)}
                 </div>
               </div>
@@ -201,27 +214,34 @@ function ViewDetailsPopup({ title, row, columns, onClose, onApprove, onReject, a
           </div>
 
           {extraEntries.length > 0 && (
-            <div className="mt-5 overflow-hidden rounded-xl border border-slate-100">
-              <div className="border-b border-slate-100 bg-slate-50/80 px-4 py-3 sm:px-5">
-                <p className="text-sm font-bold text-slate-900">More information</p>
+            <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white">
+              <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-2.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Additional Fields
+                </p>
               </div>
               <div className="divide-y divide-slate-100">
                 {extraEntries.map(([key, value]) => (
-                  <div key={key} className="grid gap-2 px-4 py-3 sm:grid-cols-[180px_1fr] sm:gap-6 sm:px-5">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{key}</p>
-                    <p className="break-words text-sm font-medium text-slate-800">{formatValue(value)}</p>
+                  <div key={key} className="grid gap-1 px-4 py-2.5 sm:grid-cols-[180px_1fr] sm:gap-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      {key}
+                    </p>
+                    <p className="break-words text-sm font-medium text-slate-800">
+                      {formatValue(value)}
+                    </p>
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
-            <div className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white px-4 py-4 sm:px-5">
-              <p className="text-sm font-bold text-slate-900">Complete information</p>
-              <p className="mt-1 text-xs text-slate-500">Full safe record details from the backend.</p>
+          <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white">
+            <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                Complete Backend Payload
+              </p>
             </div>
-            <div className="p-4 sm:p-5">
+            <div className="p-4">
               {rawEntries.length > 0 ? (
                 <DetailValue value={fullRecord} />
               ) : (
@@ -231,11 +251,11 @@ function ViewDetailsPopup({ title, row, columns, onClose, onApprove, onReject, a
           </div>
         </div>
 
-        <div className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50/80 p-3 sm:flex-row sm:justify-end sm:p-4">
+        <div className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-white px-5 py-3.5 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex w-full items-center justify-center rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-all hover:bg-slate-100 hover:shadow-sm sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:w-auto"
           >
             Close
           </button>
@@ -244,7 +264,7 @@ function ViewDetailsPopup({ title, row, columns, onClose, onApprove, onReject, a
               type="button"
               onClick={onApprove}
               disabled={actionLoadingId === row.id}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-600 to-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:from-emerald-700 hover:to-emerald-800 hover:shadow-lg hover:shadow-emerald-500/25 disabled:opacity-60 sm:w-auto"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 sm:w-auto"
             >
               <CheckCircle className="h-4 w-4" />
               Approve
@@ -255,7 +275,7 @@ function ViewDetailsPopup({ title, row, columns, onClose, onApprove, onReject, a
               type="button"
               onClick={onReject}
               disabled={actionLoadingId === row.id}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-rose-600 to-rose-700 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:from-rose-700 hover:to-rose-800 hover:shadow-lg hover:shadow-rose-500/25 disabled:opacity-60 sm:w-auto"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60 sm:w-auto"
             >
               <XCircle className="h-4 w-4" />
               Reject
@@ -267,9 +287,55 @@ function ViewDetailsPopup({ title, row, columns, onClose, onApprove, onReject, a
   );
 }
 
-function RowActionMenu({ open, row, canMutate, onClose, onView, onApprove, onReject, onCopy, onViewDocuments }) {
-  if (!open) return null;
+function ConfirmRejectModal({ row, onCancel, onConfirm, loading }) {
+  if (!row) return null;
+  const label = row.name || row.account || row.restaurant || row.orderNumber || row.id || "this record";
 
+  return (
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs animate-page-in">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-rose-50 border border-rose-100">
+          <AlertTriangle className="h-5 w-5 text-rose-600" />
+        </div>
+        <h3 className="text-center text-lg font-bold text-slate-900">Confirm Rejection</h3>
+        <p className="mt-2 mb-6 text-center text-xs sm:text-sm text-slate-500">
+          Are you sure you want to reject or suspend{" "}
+          <span className="font-semibold text-slate-800">&quot;{label}&quot;</span>?
+        </p>
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={loading}
+            className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+          >
+            {loading ? "Processing..." : "Yes, Reject"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RowActionMenu({
+  open,
+  row,
+  canMutate,
+  onClose,
+  onView,
+  onApprove,
+  onReject,
+  onCopy,
+  onViewDocuments,
+}) {
+  if (!open) return null;
   const documents = getRowDocuments(row);
 
   const runAction = (callback) => {
@@ -278,57 +344,58 @@ function RowActionMenu({ open, row, canMutate, onClose, onView, onApprove, onRej
   };
 
   return (
-      <div className="action-menu overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+      <button
+        type="button"
+        onClick={() => runAction(onView)}
+        className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50"
+      >
+        <Eye className="h-4 w-4 text-slate-400" />
+        View details
+      </button>
+      <button
+        type="button"
+        onClick={() => runAction(onCopy)}
+        className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50"
+      >
+        <Clipboard className="h-4 w-4 text-slate-400" />
+        Copy JSON
+      </button>
+      {documents.length > 0 && (
         <button
           type="button"
-          onClick={() => runAction(onView)}
-          className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition-all hover:bg-blue-50 hover:text-blue-700"
+          onClick={() => runAction(onViewDocuments)}
+          className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50"
         >
-          <Eye className="h-4 w-4" />
-          View details
+          <FileText className="h-4 w-4 text-emerald-600" />
+          View documents ({documents.length})
         </button>
-        <button
-          type="button"
-          onClick={() => runAction(onCopy)}
-          className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition-all hover:bg-slate-50"
-        >
-          <Clipboard className="h-4 w-4" />
-          Copy record
-        </button>
-        {documents.length > 0 && (
+      )}
+      {canMutate && (
+        <>
+          <div className="border-t border-slate-100" />
           <button
             type="button"
-            onClick={() => runAction(onViewDocuments)}
-            className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition-all hover:bg-indigo-50 hover:text-indigo-700"
+            onClick={() => runAction(onApprove)}
+            className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-xs sm:text-sm font-medium text-emerald-700 hover:bg-emerald-50"
           >
-            <FileText className="h-4 w-4" />
-            View documents
+            <CheckCircle className="h-4 w-4" />
+            Approve
           </button>
-        )}
-        {canMutate && (
-          <>
-            <div className="border-t border-slate-100" />
-            <button
-              type="button"
-              onClick={() => runAction(onApprove)}
-              className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-medium text-emerald-700 transition-all hover:bg-emerald-50"
-            >
-              <CheckCircle className="h-4 w-4" />
-              Approve
-            </button>
-            <button
-              type="button"
-              onClick={() => runAction(onReject)}
-              className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-medium text-rose-700 transition-all hover:bg-rose-50"
-            >
-              <XCircle className="h-4 w-4" />
-              Reject
-            </button>
-          </>
-        )}
-      </div>
+          <button
+            type="button"
+            onClick={() => runAction(onReject)}
+            className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-xs sm:text-sm font-medium text-rose-700 hover:bg-rose-50"
+          >
+            <XCircle className="h-4 w-4" />
+            Reject
+          </button>
+        </>
+      )}
+    </div>
   );
 }
+
 function DocumentsPopup({ row, onClose }) {
   if (!row) return null;
 
@@ -336,54 +403,66 @@ function DocumentsPopup({ row, onClose }) {
   const title = row.name || row.account || row.restaurant || row.title || "Uploaded documents";
 
   return (
-    <div className="fixed inset-0 z-[110] flex animate-in fade-in-0 zoom-in-95 items-end justify-center bg-slate-950/70 px-2 py-3 backdrop-blur-md duration-200 sm:items-center sm:px-3 sm:py-6">
-      <div className="admin-modal w-full max-w-4xl overflow-hidden rounded-xl border border-white/20 bg-white shadow-2xl sm:rounded-2xl">
-        <div className="flex items-start justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-indigo-800 via-slate-900 to-slate-800 p-4 text-white sm:p-5">
+    <div className="fixed inset-0 z-[110] flex items-end justify-center bg-slate-900/50 px-2 py-3 backdrop-blur-xs sm:items-center sm:px-4 sm:py-6 animate-page-in">
+      <div className="w-full max-w-4xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 bg-white px-5 py-4">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/50">Uploaded documents</p>
-            <h2 className="mt-1 break-words text-xl font-bold tracking-tight sm:text-2xl">{title}</h2>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">
+              KYC &amp; Compliance Documents
+            </p>
+            <h2 className="mt-0.5 break-words text-lg sm:text-xl font-bold text-slate-900">
+              {title}
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-2 text-white/60 transition-all hover:bg-white/15 hover:text-white"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
             aria-label="Close documents popup"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="max-h-[78vh] overflow-y-auto p-4 sm:max-h-[74vh] sm:p-5">
+        <div className="max-h-[75vh] overflow-y-auto p-4 sm:p-6 bg-slate-50/50">
           {documents.length === 0 ? (
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-8 text-center text-sm text-slate-500">
+            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
               No uploaded documents found for this record.
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
-              {documents.map((document) => {
-                const isPdf = /\.pdf($|\?)/i.test(document.href);
+              {documents.map((docItem) => {
+                const isPdf = /\.pdf($|\?)/i.test(docItem.href);
                 return (
-                  <div key={document.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                  <div
+                    key={docItem.id}
+                    className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs"
+                  >
                     <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-3">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-slate-900">{document.label}</p>
-                        <p className="truncate text-xs text-slate-500">{document.href}</p>
+                        <p className="truncate text-sm font-semibold text-slate-900">
+                          {docItem.label}
+                        </p>
                       </div>
                       <a
-                        href={document.href}
+                        href={docItem.href}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                       >
-                        <ExternalLink className="h-3.5 w-3.5" />
+                        <ExternalLink className="h-3.5 w-3.5 text-emerald-600" />
                         Open
                       </a>
                     </div>
                     <div className="aspect-[4/3] bg-slate-100">
                       {isPdf ? (
-                        <iframe title={document.label} src={document.href} className="h-full w-full" />
+                        <iframe title={docItem.label} src={docItem.href} className="h-full w-full" />
                       ) : (
-                        <img src={document.href} alt={document.label} className="h-full w-full object-contain" />
+                        <img
+                          src={docItem.href}
+                          alt={docItem.label}
+                          className="h-full w-full object-contain"
+                        />
                       )}
                     </div>
                   </div>
@@ -414,32 +493,69 @@ export function AdminFeaturePage({
   children,
 }) {
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [filter, setFilter] = useState(filters[0] || "All");
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
+
   const [viewRow, setViewRow] = useState(null);
   const [documentsRow, setDocumentsRow] = useState(null);
+  const [confirmRejectRow, setConfirmRejectRow] = useState(null);
   const [openMenu, setOpenMenu] = useState(null);
   const [copiedKey, setCopiedKey] = useState(null);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(query.trim().toLowerCase());
+      setPage(1);
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [query]);
+
   const filteredRows = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    return rows.filter((row) => {
-      const matchesQuery = !normalized || Object.values(row).join(" ").toLowerCase().includes(normalized);
+    const list = rows.filter((row) => {
+      const matchesQuery =
+        !debouncedQuery ||
+        Object.values(row).join(" ").toLowerCase().includes(debouncedQuery);
       const matchesFilter = filter === "All" || Object.values(row).includes(filter);
       return matchesQuery && matchesFilter;
     });
-  }, [filter, query, rows]);
+
+    if (!sortConfig.key) return list;
+
+    return [...list].sort((a, b) => {
+      const valA = String(a?.[sortConfig.key] ?? "").toLowerCase();
+      const valB = String(b?.[sortConfig.key] ?? "").toLowerCase();
+      if (valA < valB) return sortConfig.direction === "asc" ? -1 : 1;
+      if (valA > valB) return sortConfig.direction === "asc" ? 1 : -1;
+      return 0;
+    });
+  }, [filter, debouncedQuery, rows, sortConfig]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedRows = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredRows.slice(start, start + pageSize);
+  }, [filteredRows, safePage, pageSize]);
 
   const canMutateRows = typeof onRowAction === "function";
   const closeRowMenu = () => setOpenMenu(null);
 
+  const toggleSort = (key) => {
+    setSortConfig((prev) => ({
+      key,
+      direction: prev.key === key && prev.direction === "asc" ? "desc" : "asc",
+    }));
+  };
+
   const toggleRowMenu = (event, key, row) => {
     event.stopPropagation();
-
     if (openMenu?.key === key) {
       closeRowMenu();
       return;
     }
-
     setOpenMenu({ key, row });
   };
 
@@ -454,15 +570,24 @@ export function AdminFeaturePage({
     onRowAction?.("approve", row);
   };
 
-  const handleReject = (row) => {
+  const requestReject = (row) => {
     closeRowMenu();
-    onRowAction?.("reject", row);
+    setConfirmRejectRow(row);
+  };
+
+  const confirmReject = () => {
+    if (!confirmRejectRow) return;
+    onRowAction?.("reject", confirmRejectRow);
+    setConfirmRejectRow(null);
   };
 
   const handleCopy = async (row, key) => {
     closeRowMenu();
-    const text = JSON.stringify(row.raw || row, (field, value) => (field === "password" ? undefined : value), 2);
-
+    const text = JSON.stringify(
+      row.raw || row,
+      (field, value) => (field === "password" ? undefined : value),
+      2
+    );
     try {
       await navigator.clipboard.writeText(text);
       setCopiedKey(key);
@@ -481,7 +606,6 @@ export function AdminFeaturePage({
     });
   };
 
-  // Helper to get icon for stat
   const getStatIcon = (index, customIcon) => {
     if (customIcon) return customIcon;
     const icons = [Users, TrendingUp, Activity, AlertCircle];
@@ -496,75 +620,100 @@ export function AdminFeaturePage({
         columns={columns}
         onClose={() => setViewRow(null)}
         onApprove={canMutateRows && viewRow ? () => handleApprove(viewRow) : null}
-        onReject={canMutateRows && viewRow ? () => handleReject(viewRow) : null}
+        onReject={canMutateRows && viewRow ? () => requestReject(viewRow) : null}
         actionLoadingId={actionLoadingId}
       />
       <DocumentsPopup row={documentsRow} onClose={() => setDocumentsRow(null)} />
+      <ConfirmRejectModal
+        row={confirmRejectRow}
+        onCancel={() => setConfirmRejectRow(null)}
+        onConfirm={confirmReject}
+        loading={Boolean(actionLoadingId && confirmRejectRow?.id === actionLoadingId)}
+      />
 
       <div className="min-w-0 space-y-6">
-        {/* Header Section */}
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        {/* Page Header */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <h1 className="break-words text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl xl:text-4xl bg-gradient-to-r from-slate-900 to-slate-600 bg-clip-text text-transparent">
+            <h1 className="break-words text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
               {title}
             </h1>
-            <p className="mt-2 max-w-3xl text-sm text-slate-500 leading-relaxed">{description}</p>
+            <p className="mt-0.5 max-w-3xl text-xs sm:text-sm text-slate-500">
+              {description}
+            </p>
           </div>
-          <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:flex sm:justify-end">
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 transition-colors"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+              <span>{secondaryAction}</span>
+            </button>
             <button
               type="button"
               onClick={handleExport}
-              className="inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-slate-800 to-slate-900 px-4 py-2.5 text-sm font-medium text-white transition-all hover:from-slate-900 hover:to-slate-950 hover:shadow-lg hover:shadow-slate-900/20 active:scale-95 sm:flex-none sm:px-5"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-emerald-700 shadow-xs transition-colors"
             >
               <Download className="h-4 w-4" />
-              {primaryAction}
-            </button>
-            <button
-              onClick={onRefresh}
-              disabled={loading}
-              className="inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-all hover:bg-slate-50 hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none sm:px-5"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-              {secondaryAction}
+              <span>{primaryAction}</span>
             </button>
           </div>
         </div>
 
         {/* Error Alert */}
         {error && (
-          <div className="animate-in slide-in-from-top-2 fade-in-0 duration-200 rounded-xl border border-rose-100 bg-gradient-to-r from-rose-50 to-white px-5 py-3.5 text-sm text-rose-700 shadow-sm">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4" />
-              <span>{error}</span>
+          <div
+            role="alert"
+            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs sm:text-sm font-medium text-rose-800 flex items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
+              <span className="break-words">{error}</span>
             </div>
+            {onRefresh && (
+              <button
+                onClick={onRefresh}
+                className="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-100 shrink-0"
+              >
+                Retry
+              </button>
+            )}
           </div>
         )}
 
         {/* Stats Grid */}
         {stats.length > 0 && (
-          <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4">
             {stats.map((stat, index) => {
               const Icon = getStatIcon(index, stat.icon);
+              const tone = iconTones[index % iconTones.length];
               return (
                 <div
                   key={stat.label}
-                  className="group relative min-w-0 overflow-hidden rounded-xl border border-slate-100 bg-white p-4 shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-200/50 sm:p-5"
-                  style={{ animationDelay: `${index * 80}ms` }}
+                  className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-xs hover:shadow-md hover:border-slate-300/80 transition-all flex flex-col justify-between gap-3"
                 >
-                  <div className="absolute -right-12 -top-12 h-24 w-24 rounded-full bg-gradient-to-br from-slate-100 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
                   <div className="flex items-start justify-between gap-3">
-                    <div className={`rounded-xl p-2.5 ${cardTone[index % cardTone.length]}`}>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 truncate">
+                        {stat.label}
+                      </p>
+                      <p className="mt-1.5 text-xl sm:text-2xl font-bold text-slate-900 truncate">
+                        {stat.value}
+                      </p>
+                    </div>
+                    <div className={`p-2.5 rounded-xl border shrink-0 ${tone}`}>
                       <Icon className="h-5 w-5" />
                     </div>
-                    {stat.change && (
-                      <span className="inline-flex max-w-[60%] items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700">
-                        <TrendingUp className="h-3 w-3" />
-                        <span className="truncate">{stat.change}</span>
-                      </span>
-                    )}
                   </div>
-                  <p className="mt-4 break-words text-xs font-semibold uppercase tracking-wide text-slate-500">{stat.label}</p>
-                  <p className="mt-1 break-words text-2xl font-bold text-slate-900">{stat.value}</p>
+                  {stat.change && (
+                    <div className="pt-2 border-t border-slate-100 flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                      <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+                      <span className="truncate">{stat.change}</span>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -573,40 +722,38 @@ export function AdminFeaturePage({
 
         {children}
 
-        {/* Main Table Card */}
-        <div className="feature-card min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.08)]">
-          {/* Search and Filter Bar */}
-          <div className="border-b border-slate-100 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-800 p-4 text-white sm:p-5">
-            <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
-                    <Activity className="h-4 w-4 text-cyan-200" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/50">Live records</p>
-                    <h2 className="truncate text-lg font-bold tracking-tight sm:text-xl">{title} Table</h2>
-                  </div>
-                </div>
-                <p className="mt-2 text-xs text-white/55 sm:text-sm">
-                  Showing {filteredRows.length.toLocaleString("en-IN")} of {rows.length.toLocaleString("en-IN")} records
-                </p>
+        {/* Data Table Container */}
+        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
+          {/* Search & Filter Toolbar */}
+          <div className="border-b border-slate-100 p-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+                {title} Directory
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Showing {paginatedRows.length} of {filteredRows.length.toLocaleString("en-IN")} filtered records
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <div className="relative flex-1 sm:w-64">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100 outline-none transition-all"
+                  placeholder={`Search ${title.toLowerCase()}...`}
+                />
               </div>
 
-              <div className="grid gap-2 lg:grid-cols-[minmax(240px,420px)_minmax(160px,220px)_auto]">
-                <div className="relative min-w-0">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
-                  <input
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    className="h-11 w-full rounded-xl border border-white/10 bg-white/10 py-2 pl-9 pr-3 text-sm text-white outline-none transition-all placeholder:text-white/35 focus:border-cyan-300/70 focus:bg-white/15 focus:ring-2 focus:ring-cyan-300/20"
-                    placeholder={`Search ${title.toLowerCase()}...`}
-                  />
-                </div>
+              {filters.length > 1 && (
                 <select
                   value={filter}
-                  onChange={(event) => setFilter(event.target.value)}
-                  className="h-11 min-w-0 rounded-xl border border-white/10 bg-white/10 px-3 py-2 text-sm text-white outline-none transition-all focus:border-cyan-300/70 focus:ring-2 focus:ring-cyan-300/20 [&_option]:text-slate-900"
+                  onChange={(event) => {
+                    setFilter(event.target.value);
+                    setPage(1);
+                  }}
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:border-emerald-500 focus:bg-white outline-none"
                 >
                   {filters.map((item) => (
                     <option key={item} value={item}>
@@ -614,113 +761,134 @@ export function AdminFeaturePage({
                     </option>
                   ))}
                 </select>
-                <button className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/10 px-4 text-sm font-semibold text-white transition-all hover:bg-white/15" aria-label="Filter">
-                  <Filter className="h-4 w-4" />
-                  <span className="hidden sm:inline">Filter</span>
-                </button>
-              </div>
+              )}
+
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+                aria-label="Rows per page"
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 outline-none"
+              >
+                <option value={15}>15 / page</option>
+                <option value={30}>30 / page</option>
+                <option value={50}>50 / page</option>
+              </select>
             </div>
           </div>
 
           {/* Desktop Table */}
-          <div className="hidden overflow-x-auto bg-slate-50/70 p-3 md:block">
-            <table className="w-max min-w-full border-separate border-spacing-y-2">
-              <thead>
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="sticky top-0 z-10 px-3 py-2 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                    #
-                  </th>
+                  <th className="px-4 py-3 text-left font-semibold w-12">#</th>
                   {columns.map((column) => (
-                    <th key={column.key} className="sticky top-0 z-10 px-4 py-2 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">
-                      <span className="inline-flex items-center gap-2">
-                        {column.icon && <column.icon className="h-3.5 w-3.5 text-slate-400" />}
-                        {column.label}
-                      </span>
+                    <th key={column.key} className="px-4 py-3 text-left font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => toggleSort(column.key)}
+                        className="inline-flex items-center gap-1.5 hover:text-slate-900 transition-colors"
+                      >
+                        <span>{column.label}</span>
+                        <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </button>
                     </th>
                   ))}
-                  <th className="sticky right-0 top-0 z-20 bg-slate-50/95 px-4 py-2 text-right text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 backdrop-blur">Actions</th>
+                  <th className="px-4 py-3 text-right font-semibold">Actions</th>
                 </tr>
               </thead>
-              <tbody>
-                {loading && filteredRows.length === 0 ? (
+              <tbody className="divide-y divide-slate-100">
+                {loading && rows.length === 0 ? (
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <tr key={i} className="animate-pulse">
+                      <td className="px-4 py-3.5">
+                        <div className="h-4 w-6 bg-slate-200 rounded" />
+                      </td>
+                      {columns.map((c) => (
+                        <td key={c.key} className="px-4 py-3.5">
+                          <div className="h-4 w-24 bg-slate-100 rounded" />
+                        </td>
+                      ))}
+                      <td className="px-4 py-3.5 text-right">
+                        <div className="h-4 w-16 bg-slate-100 rounded ml-auto" />
+                      </td>
+                    </tr>
+                  ))
+                ) : paginatedRows.length === 0 ? (
                   <tr>
-                    <td colSpan={columns.length + 2} className="rounded-2xl bg-white px-4 py-14 text-center text-sm text-slate-500 shadow-sm">
-                      <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100">
-                        <RefreshCw className="h-5 w-5 animate-spin text-slate-500" />
-                      </span>
-                      <p className="font-semibold text-slate-900">Loading {title.toLowerCase()}...</p>
-                      <p className="mt-1 text-xs text-slate-500">Pulling the latest backend records.</p>
-                    </td>
-                  </tr>
-                ) : filteredRows.length === 0 ? (
-                  <tr>
-                    <td colSpan={columns.length + 2} className="rounded-2xl bg-white px-4 py-14 text-center text-sm text-slate-500 shadow-sm">
-                      <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100">
-                        <Search className="h-5 w-5 text-slate-500" />
-                      </span>
-                      <p className="font-semibold text-slate-900">No records found</p>
-                      <p className="mt-1 text-xs text-slate-500">Try changing the search or filter.</p>
+                    <td colSpan={columns.length + 2} className="px-4 py-12 text-center">
+                      <Search className="mx-auto h-6 w-6 text-slate-300 mb-2" />
+                      <p className="text-sm font-semibold text-slate-800">No records found</p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Try adjusting your search query or status filter.
+                      </p>
                     </td>
                   </tr>
                 ) : (
-                  filteredRows.map((row, index) => {
+                  paginatedRows.map((row, index) => {
                     const key = getRowKey(row, index);
                     const isMenuOpen = openMenu?.key === key;
+                    const rowNum = (safePage - 1) * pageSize + index + 1;
 
                     return (
-                      <>
-                        <tr
-                          key={key}
-                          className="table-row-pop group"
-                          style={{ animationDelay: `${Math.min(index, 10) * 30}ms` }}
-                        >
-                          <td className="rounded-l-2xl border-y border-l border-slate-100 bg-white px-3 py-4 text-sm text-slate-400 shadow-sm transition-all group-hover:border-cyan-100 group-hover:bg-cyan-50/30 group-hover:text-cyan-700">
-                            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-500 group-hover:bg-cyan-100 group-hover:text-cyan-700">
-                              {index + 1}
-                            </span>
+                      <Fragment key={key}>
+                        <tr className="hover:bg-slate-50/70 transition-colors">
+                          <td className="px-4 py-3 text-xs font-semibold text-slate-400">
+                            {rowNum}
                           </td>
                           {columns.map((column) => (
-                            <td key={column.key} className="border-y border-slate-100 bg-white px-4 py-4 text-sm text-slate-700 shadow-sm transition-all group-hover:border-cyan-100 group-hover:bg-cyan-50/30">
-                              <div className="min-w-[120px] max-w-[240px] break-words">
-                                {renderCellValue(row, column)}
-                              </div>
+                            <td
+                              key={column.key}
+                              className="px-4 py-3 text-slate-700 max-w-[240px] break-words"
+                            >
+                              {renderCellValue(row, column)}
                             </td>
                           ))}
-                          <td className="sticky right-0 z-10 rounded-r-2xl border-y border-r border-slate-100 bg-white px-4 py-4 shadow-sm transition-all group-hover:border-cyan-100 group-hover:bg-cyan-50">
-                            <div className="relative flex justify-end gap-1">
-                              <button 
-                                onClick={() => handleView(row)} 
-                                className="rounded-lg border border-transparent p-2 transition-all hover:border-blue-100 hover:bg-blue-50 hover:text-blue-700" 
-                                aria-label="View"
-                              >
-                                <Eye className="h-4 w-4 text-slate-500 group-hover:text-slate-700" />
-                              </button>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            <div className="relative inline-flex items-center gap-1">
                               <button
-                                onClick={() => handleApprove(row)}
-                                disabled={!canMutateRows || actionLoadingId === row.id}
-                                className="rounded-lg border border-transparent p-2 transition-all hover:border-emerald-100 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"
-                                aria-label="Approve"
+                                onClick={() => handleView(row)}
+                                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                                aria-label="View details"
+                                title="View details"
                               >
-                                <CheckCircle className="h-4 w-4 text-emerald-600" />
+                                <Eye className="h-4 w-4" />
                               </button>
-                              <button
-                                onClick={() => handleReject(row)}
-                                disabled={!canMutateRows || actionLoadingId === row.id}
-                                className="rounded-lg border border-transparent p-2 transition-all hover:border-rose-100 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
-                                aria-label="Reject"
-                              >
-                                <XCircle className="h-4 w-4 text-rose-600" />
-                              </button>
+                              {canMutateRows && (
+                                <>
+                                  <button
+                                    onClick={() => handleApprove(row)}
+                                    disabled={actionLoadingId === row.id}
+                                    className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 disabled:opacity-40 transition-colors"
+                                    aria-label="Approve"
+                                    title="Approve"
+                                  >
+                                    <CheckCircle className="h-4 w-4" />
+                                  </button>
+                                  <button
+                                    onClick={() => requestReject(row)}
+                                    disabled={actionLoadingId === row.id}
+                                    className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 disabled:opacity-40 transition-colors"
+                                    aria-label="Reject"
+                                    title="Reject"
+                                  >
+                                    <XCircle className="h-4 w-4" />
+                                  </button>
+                                </>
+                              )}
                               <button
                                 type="button"
                                 onClick={(event) => toggleRowMenu(event, key, row)}
-                                className="rounded-lg border border-transparent p-2 transition-all hover:border-slate-200 hover:bg-white hover:shadow-sm"
+                                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors"
                                 aria-label="More actions"
                               >
-                                <MoreVertical className="h-4 w-4 text-slate-500" />
+                                <MoreVertical className="h-4 w-4" />
                               </button>
                               {copiedKey === key && (
-                                <span className="absolute -right-2 -top-2 z-20 rounded-full bg-slate-900 px-2 py-1 text-xs font-semibold text-white shadow-lg animate-in fade-in-0 zoom-in-95">
+                                <span className="absolute -top-6 right-0 rounded-md bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white">
                                   Copied
                                 </span>
                               )}
@@ -728,10 +896,10 @@ export function AdminFeaturePage({
                           </td>
                         </tr>
                         {isMenuOpen && (
-                          <tr className="table-row-pop">
-                            <td colSpan={columns.length + 2} className="px-0 pb-2 pt-0">
-                              <div className="flex justify-end pr-4">
-                                <div className="w-52">
+                          <tr className="bg-slate-50/50">
+                            <td colSpan={columns.length + 2} className="px-4 py-2">
+                              <div className="flex justify-end">
+                                <div className="w-56">
                                   <RowActionMenu
                                     open={isMenuOpen}
                                     row={row}
@@ -739,7 +907,7 @@ export function AdminFeaturePage({
                                     onClose={closeRowMenu}
                                     onView={() => handleView(row)}
                                     onApprove={() => handleApprove(row)}
-                                    onReject={() => handleReject(row)}
+                                    onReject={() => requestReject(row)}
                                     onCopy={() => handleCopy(row, key)}
                                     onViewDocuments={() => setDocumentsRow(row)}
                                   />
@@ -748,7 +916,7 @@ export function AdminFeaturePage({
                             </td>
                           </tr>
                         )}
-                      </>
+                      </Fragment>
                     );
                   })
                 )}
@@ -757,86 +925,92 @@ export function AdminFeaturePage({
           </div>
 
           {/* Mobile Card View */}
-          <div className="space-y-3 bg-slate-50/80 p-3 md:hidden">
-            {loading && filteredRows.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-100 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
-                <RefreshCw className="mb-3 h-5 w-5 animate-spin" />
-                <p className="font-semibold text-slate-900">Loading...</p>
+          <div className="space-y-3 bg-slate-50/60 p-3 md:hidden">
+            {loading && rows.length === 0 ? (
+              <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+                <RefreshCw className="mx-auto mb-2 h-5 w-5 animate-spin text-emerald-600" />
+                Loading {title.toLowerCase()}...
               </div>
-            ) : filteredRows.length === 0 ? (
-              <div className="rounded-2xl border border-slate-100 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
-                <Search className="mx-auto mb-3 h-5 w-5" />
-                <p className="font-semibold text-slate-900">No records found</p>
+            ) : paginatedRows.length === 0 ? (
+              <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+                <Search className="mx-auto mb-2 h-5 w-5 text-slate-400" />
+                No records found
               </div>
             ) : (
-              filteredRows.map((row, index) => {
+              paginatedRows.map((row, index) => {
                 const key = getRowKey(row, index);
                 const isMenuOpen = openMenu?.key === key;
+                const rowNum = (safePage - 1) * pageSize + index + 1;
 
                 return (
                   <div
                     key={key}
-                    className="feature-card relative min-w-0 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition-all hover:border-cyan-100 hover:shadow-md"
-                    style={{ animationDelay: `${Math.min(index, 10) * 40}ms` }}
+                    className="rounded-xl border border-slate-200/80 bg-white shadow-xs overflow-hidden"
                   >
-                    <div className="bg-gradient-to-r from-slate-900 to-slate-800 px-4 py-3 text-white">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/45">Record {index + 1}</p>
-                          <div className="mt-1 break-words text-sm font-bold">
-                            {columns[0] ? renderCellValue(row, columns[0]) : formatValue(row.id)}
-                          </div>
+                    <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                          #{rowNum}
+                        </p>
+                        <div className="text-sm font-bold text-slate-900 truncate">
+                          {columns[0] ? renderCellValue(row, columns[0]) : formatValue(row.id)}
                         </div>
-                        <button
-                          type="button"
-                          onClick={(event) => toggleRowMenu(event, key, row)}
-                          className="rounded-lg bg-white/10 p-2 text-white transition hover:bg-white/15"
-                          aria-label="More actions"
-                        >
-                          <MoreVertical className="h-4 w-4" />
-                        </button>
                       </div>
+                      <button
+                        type="button"
+                        onClick={(event) => toggleRowMenu(event, key, row)}
+                        className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200/60"
+                        aria-label="More actions"
+                      >
+                        <MoreVertical className="h-4 w-4" />
+                      </button>
                     </div>
 
-                    <div className="grid gap-3 p-4">
-                      {columns.slice(1, 6).map((column) => (
-                        <div key={column.key} className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                          <span className="block min-w-0 break-words text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                    <div className="grid grid-cols-2 gap-2.5 p-3.5">
+                      {columns.slice(1, 5).map((column) => (
+                        <div key={column.key} className="min-w-0">
+                          <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                             {column.label}
                           </span>
-                          <span className="mt-1 block min-w-0 break-words text-sm font-semibold text-slate-800 [&>*]:max-w-full">
+                          <span className="mt-0.5 block text-xs font-semibold text-slate-800 break-words">
                             {renderCellValue(row, column)}
                           </span>
                         </div>
                       ))}
                     </div>
 
-                    <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-white px-4 py-3">
-                      <button onClick={() => handleView(row)} className="inline-flex items-center gap-1.5 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition-all hover:bg-blue-100" aria-label="View">
+                    <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 px-3.5 py-2.5 bg-slate-50/40">
+                      <button
+                        onClick={() => handleView(row)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700"
+                      >
                         <Eye className="h-3.5 w-3.5" />
                         View
                       </button>
-                      <button 
-                        onClick={() => handleApprove(row)} 
-                        disabled={!canMutateRows || actionLoadingId === row.id} 
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 transition-all hover:bg-emerald-100 disabled:opacity-40" 
-                        aria-label="Approve"
-                      >
-                        <CheckCircle className="h-3.5 w-3.5" />
-                        Approve
-                      </button>
-                      <button 
-                        onClick={() => handleReject(row)} 
-                        disabled={!canMutateRows || actionLoadingId === row.id} 
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition-all hover:bg-rose-100 disabled:opacity-40" 
-                        aria-label="Reject"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        Reject
-                      </button>
+                      {canMutateRows && (
+                        <>
+                          <button
+                            onClick={() => handleApprove(row)}
+                            disabled={actionLoadingId === row.id}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 disabled:opacity-40"
+                          >
+                            <CheckCircle className="h-3.5 w-3.5" />
+                            Approve
+                          </button>
+                          <button
+                            onClick={() => requestReject(row)}
+                            disabled={actionLoadingId === row.id}
+                            className="inline-flex items-center gap-1 rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-1.5 text-xs font-semibold text-rose-700 disabled:opacity-40"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Reject
+                          </button>
+                        </>
+                      )}
                     </div>
+
                     {isMenuOpen && (
-                      <div className="border-t border-slate-100 bg-slate-50 p-3">
+                      <div className="border-t border-slate-100 p-3 bg-slate-50">
                         <RowActionMenu
                           open={isMenuOpen}
                           row={row}
@@ -844,22 +1018,45 @@ export function AdminFeaturePage({
                           onClose={closeRowMenu}
                           onView={() => handleView(row)}
                           onApprove={() => handleApprove(row)}
-                          onReject={() => handleReject(row)}
+                          onReject={() => requestReject(row)}
                           onCopy={() => handleCopy(row, key)}
                           onViewDocuments={() => setDocumentsRow(row)}
                         />
                       </div>
-                    )}
-                    {copiedKey === key && (
-                      <span className="absolute right-3 top-3 z-20 rounded-full bg-slate-900 px-2 py-1 text-xs font-semibold text-white shadow-lg animate-in fade-in-0 zoom-in-95">
-                        Copied
-                      </span>
                     )}
                   </div>
                 );
               })
             )}
           </div>
+
+          {/* Pagination Footer */}
+          {totalPages > 1 && (
+            <div className="border-t border-slate-100 px-4 py-3 flex items-center justify-between gap-2 bg-white">
+              <p className="text-xs text-slate-500">
+                Page <span className="font-semibold text-slate-900">{safePage}</span> of{" "}
+                <span className="font-semibold text-slate-900">{totalPages}</span>
+              </p>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={safePage === 1}
+                  className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                  aria-label="Previous page"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={safePage === totalPages}
+                  className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                  aria-label="Next page"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </SuperLayout>
