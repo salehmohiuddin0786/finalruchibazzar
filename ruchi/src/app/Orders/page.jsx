@@ -367,6 +367,7 @@ const Page = () => {
       deliveryLat: order.deliveryLat || order.deliveryLatitude || null,
       deliveryLng: order.deliveryLng || order.deliveryLongitude || null,
       deliveryStatus: order.deliveryStatus || null,
+      deliveryOtp: order.deliveryOtp || null,
       liveTrackingAt: order.liveTrackingAt || null,
       rating: order.rating || 0,
       review: order.review || '',
@@ -571,10 +572,21 @@ const Page = () => {
       ? new Date(order.liveTrackingAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
       : null;
 
-    if (!hasPartner && !hasLocation && order.status !== 'on_the_way') return null;
+    if (!hasPartner && !hasLocation && order.status !== 'on_the_way' && !order.deliveryOtp) return null;
 
     return (
       <div className="mb-6 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-cyan-50 p-4">
+        {order.deliveryOtp && (
+          <div className="mb-4 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/90 px-4 py-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Delivery Verification OTP</p>
+              <p className="text-xs text-emerald-600 mt-0.5">Share this 4-digit code with your delivery partner at your doorstep</p>
+            </div>
+            <div className="px-3.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-xl font-black tracking-[0.25em] text-emerald-700 shadow-xs">
+              {order.deliveryOtp}
+            </div>
+          </div>
+        )}
         <div className="flex items-start gap-3">
           <div className="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center flex-shrink-0">
             <Navigation className="w-5 h-5" />

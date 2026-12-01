@@ -450,80 +450,72 @@ const Login = () => {
 
   if (isCheckingAuth) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-black via-red-950 to-black flex items-center justify-center">
-        <div className="text-center">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-red-600 to-black rounded-2xl mb-4 animate-pulse">
-            <Utensils className="h-8 w-8 text-white" />
+      <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center p-4">
+        <div className="text-center space-y-3">
+          <div className="inline-flex items-center justify-center w-12 h-12 bg-red-600 rounded-2xl shadow-xs animate-pulse">
+            <Utensils className="h-6 w-6 text-white" />
           </div>
-          <p className="text-white/70">Loading...</p>
+          <p className="text-xs font-medium text-gray-500">Verifying partner session...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-black via-red-950 to-black flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center p-4 sm:p-6">
       <UnderReviewPopup
         open={showUnderReviewPopup}
         onClose={() => setShowUnderReviewPopup(false)}
         message={UNDER_REVIEW_MESSAGE}
       />
 
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-red-600 rounded-full opacity-20 animate-pulse blur-3xl"></div>
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-red-700 rounded-full opacity-20 animate-pulse delay-1000 blur-3xl"></div>
-        <div className="absolute top-1/2 left-1/2 w-96 h-96 bg-red-500 rounded-full opacity-10 blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
-      </div>
-
-      <div className="relative bg-black/40 backdrop-blur-xl rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-red-500/30">
-        <div className="h-1.5 bg-gradient-to-r from-red-600 via-red-500 to-black"></div>
-
-        <div className="p-8">
-          <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-red-600 to-black rounded-2xl mb-4 shadow-lg">
-              <Utensils className="h-10 w-10 text-white" />
-            </div>
-
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-white to-red-200 bg-clip-text text-transparent">
-              Login
-            </h1>
-
-            <p className="text-red-200 text-sm mt-2 flex items-center justify-center gap-1">
-              <Sparkles className="h-3 w-3" />
-              Welcome back to Ruchi Bazaar
-              <Sparkles className="h-3 w-3" />
-            </p>
+      <div className="w-full max-w-md space-y-6 animate-page-in">
+        {/* Brand Header */}
+        <div className="text-center space-y-2">
+          <div className="inline-flex items-center justify-center w-12 h-12 bg-red-600 rounded-2xl shadow-sm">
+            <Utensils className="h-6 w-6 text-white" />
           </div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">
+            Ruchi Bazaar Partner
+          </h1>
+          <p className="text-xs sm:text-sm text-gray-500">
+            Sign in to manage your restaurant orders, menu, and payouts
+          </p>
+        </div>
 
+        {/* Auth Card */}
+        <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-6 sm:p-8 space-y-5">
           {error && (
-            <div className="mb-6 p-4 bg-red-500/20 border border-red-500/50 rounded-xl space-y-3">
-              <p className="text-sm text-red-200 text-center">{error}</p>
+            <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl space-y-2.5">
+              <p className="text-xs sm:text-sm font-medium text-red-700 text-center">
+                {error}
+              </p>
               {unregisteredPrompt && (
-                <div className="text-center pt-2 border-t border-red-500/30">
+                <div className="text-center pt-2 border-t border-red-200/70">
                   <button
                     type="button"
                     onClick={() => router.push("/register")}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-semibold hover:bg-red-700 transition"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-600 text-white rounded-xl text-xs font-semibold hover:bg-red-700 transition-colors"
                   >
-                    Register as Restaurant Partner <ArrowRight size={16} />
+                    Register as Restaurant Partner
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               )}
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-5">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-red-200 ml-1">
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                 Email Address
               </label>
-
               <div className="relative">
-                <Mail className="absolute left-3 top-3.5 h-5 w-5 text-red-300" />
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <input
                   type="email"
-                  placeholder="Enter your email"
-                  className="w-full pl-10 pr-4 py-3 bg-black/50 border border-red-500/30 rounded-xl focus:border-red-500 focus:ring-2 focus:ring-red-500/30 outline-none text-white placeholder-red-300/50"
+                  placeholder="partner@restaurant.com"
+                  className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition-all"
                   value={email}
                   onChange={handleEmailChange}
                   disabled={isLoading}
@@ -532,51 +524,49 @@ const Login = () => {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-red-200 ml-1">
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                 Password
               </label>
-
               <div className="relative">
-                <Lock className="absolute left-3 top-3.5 h-5 w-5 text-red-300" />
-
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <input
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
-                  className="w-full pl-10 pr-12 py-3 bg-black/50 border border-red-500/30 rounded-xl focus:border-red-500 focus:ring-2 focus:ring-red-500/30 outline-none text-white placeholder-red-300/50"
+                  className="w-full pl-10 pr-11 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition-all"
                   value={password}
                   onChange={handlePasswordChange}
                   disabled={isLoading}
                   autoComplete="current-password"
                 />
-
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-3.5 text-red-300 hover:text-red-200"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 p-1"
                   disabled={isLoading}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
-                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 cursor-pointer">
+            <div className="flex items-center justify-between text-xs">
+              <label className="flex items-center gap-2 cursor-pointer text-gray-600">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 accent-red-600"
+                  className="w-4 h-4 accent-red-600 rounded"
                   disabled={isLoading}
                 />
-                <span className="text-sm text-red-200">Remember me</span>
+                <span>Remember me</span>
               </label>
 
               <button
                 type="button"
                 onClick={handleForgotPassword}
-                className="text-sm text-red-300 hover:text-red-100 hover:underline"
+                className="font-semibold text-red-600 hover:text-red-700 hover:underline"
                 disabled={isLoading}
               >
                 Forgot password?
@@ -586,82 +576,47 @@ const Login = () => {
             <button
               type="submit"
               disabled={isLoading || isGoogleLoading}
-              className="w-full bg-gradient-to-r from-red-600 to-black text-white font-semibold py-3 px-4 rounded-xl transition-all hover:scale-[1.02] disabled:opacity-60 disabled:hover:scale-100"
+              className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2 shadow-xs"
             >
-              <span className="flex items-center justify-center gap-2">
-                {isLoading ? "Signing in..." : "Sign In"}
-                {!isLoading && <ArrowRight size={20} />}
-              </span>
+              {isLoading ? "Signing in..." : "Sign In"}
+              {!isLoading && <ArrowRight className="w-4 h-4" />}
             </button>
+          </form>
 
-            <div className="relative mt-8">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-red-500/20"></div>
-              </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="px-4 bg-transparent text-red-300">
-                  or
-                </span>
-              </div>
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-gray-200" />
             </div>
+            <div className="relative flex justify-center text-xs">
+              <span className="px-3 bg-white text-gray-400 font-medium">or</span>
+            </div>
+          </div>
 
+          <div className="space-y-2.5">
             <button
               type="button"
               onClick={handleGoogleLogin}
               disabled={isLoading || isGoogleLoading}
-              className="w-full border-2 border-red-500/50 text-red-200 font-semibold py-3 px-4 rounded-xl hover:bg-red-600/20 hover:border-red-500 disabled:opacity-60 flex items-center justify-center gap-2"
+              className="w-full border border-gray-200 bg-white hover:bg-gray-50 text-gray-800 font-semibold py-2.5 px-4 rounded-xl text-sm transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
             >
-              {isGoogleLoading ? (
-                "Connecting..."
-              ) : (
-                <>
-                  <Chrome size={20} />
-                  Continue with Google
-                </>
-              )}
+              <Chrome className="w-4 h-4 text-red-600" />
+              {isGoogleLoading ? "Connecting..." : "Continue with Google"}
             </button>
-
-            <div className="relative mt-8">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-red-500/20"></div>
-              </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="px-4 bg-transparent text-red-300">
-                  New partner?
-                </span>
-              </div>
-            </div>
 
             <button
               type="button"
               onClick={handleRegister}
-              className="w-full border-2 border-red-500/50 text-red-200 font-semibold py-3 px-4 rounded-xl hover:bg-red-600/20 hover:border-red-500"
               disabled={isLoading}
+              className="w-full border border-red-200 bg-red-50/50 hover:bg-red-50 text-red-700 font-semibold py-2.5 px-4 rounded-xl text-sm transition-colors"
             >
               Create Partner Account
             </button>
-          </form>
-
-          <div className="mt-6 p-4 bg-gradient-to-r from-red-950/50 to-black/50 rounded-xl border border-red-500/20">
-            <p className="text-xs font-semibold text-red-400 mb-2 flex items-center gap-1">
-              <Crown className="h-3 w-3" />
-              Partner Benefits:
-            </p>
-
-            <div className="grid grid-cols-2 gap-2 text-xs text-red-300/80">
-              <span>• Restaurant dashboard</span>
-              <span>• Order management</span>
-              <span>• Real-time analytics</span>
-              <span>• Menu management</span>
-              <span>• Sales reports</span>
-              <span>• 24/7 support</span>
-            </div>
           </div>
+        </div>
 
-          <div className="mt-6 flex items-center justify-center gap-2 text-xs text-red-400/70">
-            <Shield className="h-3 w-3" />
-            <span>Secure login</span>
-          </div>
+        <div className="flex items-center justify-center gap-1.5 text-xs text-gray-400">
+          <Shield className="w-3.5 h-3.5" />
+          <span>Secure Ruchi Bazaar Merchant Portal</span>
         </div>
       </div>
     </div>

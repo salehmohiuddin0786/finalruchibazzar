@@ -3,56 +3,50 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { 
-  LayoutDashboard, 
-  ShoppingBag, 
-  UtensilsCrossed, 
-  DollarSign, 
-  Tag, 
-  User, 
+import {
+  LayoutDashboard,
+  ShoppingBag,
+  UtensilsCrossed,
+  Wallet,
+  Percent,
+  Settings,
+  ShieldCheck,
   ChevronLeft,
   ChevronRight,
   X,
-  Menu,
   Store,
   LogOut,
-  Settings,
-  BarChart3,
-  Home,
-  Package,
-  TrendingUp,
-  Percent,
-  ShieldCheck
 } from "lucide-react";
 
-const Sidebar = ({ isOpen, onClose, onToggle }) => {
+const Sidebar = ({ isOpen, onClose }) => {
   const pathname = usePathname();
   const router = useRouter();
   const [isMobile, setIsMobile] = useState(false);
-  const [isTablet, setIsTablet] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [restaurantName, setRestaurantName] = useState("");
   const [userName, setUserName] = useState("");
   const [userInitial, setUserInitial] = useState("P");
 
-  // Load user and restaurant data
   useEffect(() => {
     const loadData = () => {
       try {
-        const restaurantData = localStorage.getItem("restaurant");
-        const userData = localStorage.getItem("user");
-        const token = localStorage.getItem("token");
-        
+        const restaurantData =
+          localStorage.getItem("restaurant") || sessionStorage.getItem("restaurant");
+        const userData =
+          localStorage.getItem("user") || sessionStorage.getItem("user");
+        const token =
+          localStorage.getItem("token") || sessionStorage.getItem("token");
+
         if (!token || !userData) {
           router.push("/Login");
           return;
         }
-        
+
         if (restaurantData) {
           const restaurant = JSON.parse(restaurantData);
           setRestaurantName(restaurant.name || "");
         }
-        
+
         if (userData) {
           const user = JSON.parse(userData);
           setUserName(user.name || "");
@@ -62,21 +56,15 @@ const Sidebar = ({ isOpen, onClose, onToggle }) => {
         console.error("Error loading sidebar data:", error);
       }
     };
-    
+
     loadData();
   }, [router]);
 
-  // Handle responsive behavior
   useEffect(() => {
     const handleResize = () => {
       const width = window.innerWidth;
-      setIsMobile(width < 640);
-      setIsTablet(width >= 640 && width < 1024);
-      
-      // Auto-collapse on tablet
-      if (width >= 640 && width < 1024) {
-        setIsCollapsed(true);
-      } else if (width >= 1024) {
+      setIsMobile(width < 1024);
+      if (width >= 1024) {
         setIsCollapsed(false);
       }
     };
@@ -97,6 +85,9 @@ const Sidebar = ({ isOpen, onClose, onToggle }) => {
     localStorage.removeItem("user");
     localStorage.removeItem("restaurant");
     localStorage.removeItem("partnerToken");
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("user");
+    sessionStorage.removeItem("restaurant");
     router.push("/Login");
   };
 
@@ -104,195 +95,160 @@ const Sidebar = ({ isOpen, onClose, onToggle }) => {
     { path: "/", label: "Dashboard", icon: LayoutDashboard },
     { path: "/Orders", label: "Orders", icon: ShoppingBag },
     { path: "/Menu", label: "Menu", icon: UtensilsCrossed },
-    { path: "/Earnings", label: "Earnings", icon: DollarSign },
-    // { path: "/partner/analytics", label: "Analytics", icon: BarChart3 },
-    { path: "/Offers", label: "Offers", icon: Percent },
-    { path: "/Profile", label: "Profile", icon: Settings },
+    { path: "/Earnings", label: "Earnings & Payouts", icon: Wallet },
+    { path: "/Offers", label: "Offers & Promos", icon: Percent },
+    { path: "/Profile", label: "Store Profile", icon: Settings },
     { path: "/Policies", label: "Policies & Terms", icon: ShieldCheck },
   ];
 
   return (
     <>
-      {/* Mobile Overlay */}
+      {/* Mobile Drawer Backdrop */}
       {isOpen && isMobile && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 backdrop-blur-sm transition-opacity duration-300"
+          className="fixed inset-0 bg-gray-900/40 z-40 backdrop-blur-xs transition-opacity duration-200 lg:hidden"
           onClick={onClose}
+          aria-hidden="true"
         />
-      )}
-
-      {/* Mobile Menu Button */}
-      {isMobile && !isOpen && (
-        <button
-          onClick={onToggle}
-          className="fixed top-4 left-4 z-30 p-3 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 active:scale-95"
-          aria-label="Open menu"
-        >
-          <Menu size={22} />
-        </button>
       )}
 
       {/* Sidebar */}
       <aside
+        aria-label="Partner Navigation"
         className={`
-          fixed lg:sticky
-          top-0 left-0
-          h-screen
-          bg-white
-          shadow-xl
-          z-50
+          fixed lg:sticky top-0 left-0 h-screen bg-white z-50
+          border-r border-gray-200/80 flex flex-col shrink-0
           transition-all duration-300 ease-in-out
-          ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
-          ${isCollapsed && !isMobile ? "w-20" : "w-72"}
-          ${isMobile ? "w-72" : ""}
-          border-r border-gray-100
-          flex flex-col
+          ${isOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full lg:translate-x-0"}
+          ${isCollapsed && !isMobile ? "w-20" : "w-64"}
         `}
       >
-        {/* Header Section */}
-        <div className="flex-shrink-0 p-5 border-b border-gray-100">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3 overflow-hidden">
-              {/* Logo */}
-              <div className="flex-shrink-0 w-10 h-10 bg-gradient-to-br from-red-500 to-red-600 rounded-xl flex items-center justify-center shadow-md">
-                <Store className="text-white" size={22} />
-              </div>
-              
-              {/* Restaurant Name */}
-              {(!isCollapsed || isMobile) && (
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-lg font-bold text-gray-800 truncate">
-                    {restaurantName || "Restaurant"}
-                  </h2>
-                  <p className="text-xs text-gray-500 truncate">Partner Dashboard</p>
-                </div>
-              )}
+        {/* Brand Header */}
+        <div className="h-16 px-4 border-b border-gray-100 flex items-center justify-between shrink-0">
+          <Link
+            href="/"
+            onClick={handleLinkClick}
+            className="flex items-center gap-3 min-w-0"
+          >
+            <div className="w-9 h-9 bg-red-600 rounded-xl flex items-center justify-center shadow-xs shrink-0">
+              <Store className="text-white w-5 h-5" />
             </div>
 
-            {/* Close/Colapse Buttons */}
-            <div className="flex items-center gap-1 flex-shrink-0">
-              {isMobile ? (
-                <button
-                  onClick={onClose}
-                  className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
-                  aria-label="Close menu"
-                >
-                  <X size={20} className="text-gray-500" />
-                </button>
+            {(!isCollapsed || isMobile) && (
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-gray-900 truncate leading-tight">
+                  {restaurantName || "Ruchi Bazaar"}
+                </h2>
+                <p className="text-[11px] font-medium text-gray-500 truncate">
+                  Partner Portal
+                </p>
+              </div>
+            )}
+          </Link>
+
+          {isMobile ? (
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+              aria-label="Close navigation"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          ) : (
+            <button
+              onClick={() => setIsCollapsed(!isCollapsed)}
+              className="hidden lg:flex p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+              aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            >
+              {isCollapsed ? (
+                <ChevronRight className="w-4 h-4" />
               ) : (
-                <button
-                  onClick={() => setIsCollapsed(!isCollapsed)}
-                  className="hidden lg:flex p-2 rounded-lg hover:bg-gray-100 transition-colors"
-                  aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-                >
-                  {isCollapsed ? (
-                    <ChevronRight size={20} className="text-gray-500" />
-                  ) : (
-                    <ChevronLeft size={20} className="text-gray-500" />
-                  )}
-                </button>
+                <ChevronLeft className="w-4 h-4" />
               )}
-            </div>
-          </div>
+            </button>
+          )}
         </div>
 
-        {/* User Info Section (Mobile/Expanded Only)
-        {(!isCollapsed || isMobile) && (
-          <div className="flex-shrink-0 p-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-            <div className="flex items-center gap-3">
-              <div className="relative flex-shrink-0">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-red-400 to-red-500 flex items-center justify-center text-white font-bold shadow-md">
-                  {userInitial}
-                </div>
-                <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-white"></div>
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-gray-800 truncate">{userName || "Partner"}</p>
-                <p className="text-xs text-gray-500 truncate">Restaurant Owner</p>
-              </div>
-            </div>
-          </div>
-        )} */}
+        {/* Navigation Links */}
+        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+          {(!isCollapsed || isMobile) && (
+            <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+              Management
+            </p>
+          )}
 
-        {/* Navigation Section */}
-        <nav className="flex-1 overflow-y-auto py-4 px-3">
-          <div className="space-y-1.5">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.path;
-              
-              return (
-                <Link
-                  key={item.path}
-                  href={item.path}
-                  onClick={handleLinkClick}
-                  className={`
-                    flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 group
-                    ${isActive 
-                      ? "bg-gradient-to-r from-red-500 to-red-600 text-white shadow-md shadow-red-100" 
-                      : "text-gray-600 hover:bg-gray-50"
-                    }
-                    ${isCollapsed && !isMobile ? "justify-center" : ""}
-                  `}
-                  title={isCollapsed && !isMobile ? item.label : ""}
-                >
-                  <Icon 
-                    size={22} 
-                    className={`flex-shrink-0 transition-transform group-hover:scale-110 ${
-                      isActive ? "text-white" : "text-gray-500 group-hover:text-red-500"
-                    }`} 
-                  />
-                  
-                  {(!isCollapsed || isMobile) && (
-                    <>
-                      <span className="font-medium text-sm flex-1 truncate">
-                        {item.label}
-                      </span>
-                      {isActive && (
-                        <div className="w-1.5 h-1.5 bg-white rounded-full flex-shrink-0" />
-                      )}
-                    </>
-                  )}
-                </Link>
-              );
-            })}
-          </div>
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              item.path === "/"
+                ? pathname === "/" || pathname === "/Dashboard"
+                : pathname === item.path;
+
+            return (
+              <Link
+                key={item.path}
+                href={item.path}
+                onClick={handleLinkClick}
+                title={isCollapsed && !isMobile ? item.label : undefined}
+                className={`
+                  flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 group
+                  ${
+                    isActive
+                      ? "bg-red-600 text-white shadow-xs"
+                      : "text-gray-600 hover:bg-gray-100/80 hover:text-gray-900"
+                  }
+                  ${isCollapsed && !isMobile ? "justify-center px-2" : ""}
+                `}
+              >
+                <Icon
+                  className={`w-[18px] h-[18px] shrink-0 transition-colors ${
+                    isActive
+                      ? "text-white"
+                      : "text-gray-400 group-hover:text-red-600"
+                  }`}
+                />
+                {(!isCollapsed || isMobile) && (
+                  <span className="truncate flex-1">{item.label}</span>
+                )}
+              </Link>
+            );
+          })}
         </nav>
 
-        {/* Footer Section */}
-        <div className="flex-shrink-0 p-4 border-t border-gray-100 bg-gray-50/50">
-          {/* Logout Button */}
-          <button
-            onClick={handleLogout}
-            className={`
-              w-full flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200
-              text-red-600 hover:bg-red-50 group
-              ${isCollapsed && !isMobile ? "justify-center" : ""}
-            `}
-            title={isCollapsed && !isMobile ? "Sign Out" : ""}
-          >
-            <LogOut size={22} className="flex-shrink-0 transition-transform group-hover:scale-110" />
-            
-            {(!isCollapsed || isMobile) && (
-              <span className="font-medium text-sm">Sign Out</span>
-            )}
-          </button>
-        </div>
-
-        {/* Collapsed User Avatar (Tablet/Desktop Only) */}
-        {isCollapsed && !isMobile && (
-          <div className="flex-shrink-0 p-4 border-t border-gray-100 flex justify-center">
-            <div className="relative">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-red-400 to-red-500 flex items-center justify-center text-white font-bold shadow-md">
+        {/* Partner Footer & Sign Out */}
+        <div className="p-3 border-t border-gray-100 bg-gray-50/60 shrink-0 space-y-2">
+          {(!isCollapsed || isMobile) && (
+            <div className="flex items-center gap-2.5 px-2 py-1.5">
+              <div className="w-8 h-8 rounded-full bg-red-100 text-red-700 font-bold text-xs flex items-center justify-center shrink-0 border border-red-200">
                 {userInitial}
               </div>
-              <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-gray-900 truncate">
+                  {userName || "Partner"}
+                </p>
+                <p className="text-[11px] text-gray-500 truncate">
+                  Restaurant Owner
+                </p>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+
+          <button
+            onClick={handleLogout}
+            title={isCollapsed && !isMobile ? "Sign Out" : undefined}
+            className={`
+              w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium
+              text-red-600 hover:bg-red-50 transition-colors
+              ${isCollapsed && !isMobile ? "justify-center px-2" : ""}
+            `}
+          >
+            <LogOut className="w-[18px] h-[18px] shrink-0" />
+            {(!isCollapsed || isMobile) && <span>Sign Out</span>}
+          </button>
+        </div>
       </aside>
 
-      {/* Mobile Body Lock */}
       {isOpen && isMobile && (
         <style jsx global>{`
           body {

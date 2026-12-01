@@ -26,6 +26,7 @@ import {
   FiX,
   FiHome as FiHomeIcon,
   FiBookmark,
+  FiGlobe,
 } from "react-icons/fi";
 import { FaMoneyBillWave } from "react-icons/fa";
 import Navbar from "../components/Navbar";
@@ -938,48 +939,8 @@ const CheckoutPage = () => {
   };
 
   const validatePaymentDetails = () => {
-    if (paymentMethod === "card" || paymentMethod === "debit") {
-      const errors = {};
-
-      if (!paymentDetails.cardNumber) errors.cardNumber = "Card number is required";
-      if (!paymentDetails.cardName) errors.cardName = "Name on card is required";
-      if (!paymentDetails.expiry) errors.expiry = "Expiry date is required";
-      if (!paymentDetails.cvv) errors.cvv = "CVV is required";
-
-      if (
-        paymentDetails.cardNumber &&
-        !/^\d{16}$/.test(paymentDetails.cardNumber.replace(/\s/g, ""))
-      ) {
-        errors.cardNumber = "Please enter a valid 16-digit card number";
-      }
-
-      if (
-        paymentDetails.expiry &&
-        !/^(0[1-9]|1[0-2])\/([0-9]{2})$/.test(paymentDetails.expiry)
-      ) {
-        errors.expiry = "Please enter a valid expiry date (MM/YY)";
-      }
-
-      if (paymentDetails.cvv && !/^\d{3}$/.test(paymentDetails.cvv)) {
-        errors.cvv = "Please enter a valid 3-digit CVV";
-      }
-
-      setValidationErrors(errors);
-      return Object.keys(errors).length === 0;
-    }
-
-    if (paymentMethod === "upi") {
-      if (!paymentDetails.upiId) {
-        setValidationErrors({ upiId: "UPI ID is required" });
-        return false;
-      }
-
-      if (!/^[\w.-]+@[\w.-]+$/.test(paymentDetails.upiId)) {
-        setValidationErrors({ upiId: "Please enter a valid UPI ID" });
-        return false;
-      }
-    }
-
+    // Only Cash on Delivery (COD) is active right now.
+    // Online payment methods (UPI, Cards, Internet Banking) are coming soon.
     return true;
   };
 
@@ -1758,11 +1719,11 @@ const CheckoutPage = () => {
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
             {[
-              { id: "cash", label: "Cash on Delivery", isAvailable: true },
-              { id: "upi", label: "UPI", isAvailable: false },
-              { id: "card", label: "Credit Card", isAvailable: false },
-              { id: "debit", label: "Debit Card", isAvailable: false },
-            ].map(({ id: method, label, isAvailable }) => (
+              { id: "cash", label: "Cash on Delivery", isAvailable: true, desc: "Pay cash or QR at door" },
+              { id: "upi", label: "UPI Payment", isAvailable: false, desc: "GPay, PhonePe, Paytm" },
+              { id: "card", label: "Credit & Debit Cards", isAvailable: false, desc: "Visa, Mastercard, RuPay" },
+              { id: "netbanking", label: "Internet Banking", isAvailable: false, desc: "SBI, HDFC, ICICI & 50+ Banks" },
+            ].map(({ id: method, label, isAvailable, desc }) => (
               <label
                 key={method}
                 className={`border-2 rounded-xl p-4 transition-all relative flex flex-col justify-between ${
@@ -1775,7 +1736,7 @@ const CheckoutPage = () => {
               >
                 {!isAvailable && (
                   <span className="absolute -top-2.5 right-2 px-1.5 py-0.5 rounded-md bg-amber-500 text-white text-[9px] font-bold uppercase tracking-wider shadow-xs">
-                    Soon
+                    Coming Soon
                   </span>
                 )}
 
@@ -1806,8 +1767,14 @@ const CheckoutPage = () => {
                     >
                       UPI
                     </span>
-                  ) : (
+                  ) : method === "card" ? (
                     <FiCreditCard
+                      className={`text-2xl ${
+                        paymentMethod === method ? "text-orange-500" : "text-gray-400"
+                      }`}
+                    />
+                  ) : (
+                    <FiGlobe
                       className={`text-2xl ${
                         paymentMethod === method ? "text-orange-500" : "text-gray-400"
                       }`}
@@ -1821,97 +1788,23 @@ const CheckoutPage = () => {
                   >
                     {label}
                   </span>
+                  <span className="text-[10px] text-gray-500 text-center line-clamp-1">
+                    {desc}
+                  </span>
                 </div>
               </label>
             ))}
           </div>
 
-          {(paymentMethod === "card" || paymentMethod === "debit") && (
-            <div className="space-y-4 animate-fadeIn">
-              <input
-                type="text"
-                name="cardNumber"
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 text-black"
-                value={paymentDetails.cardNumber}
-                onChange={handlePaymentChange}
-                placeholder="Card Number"
-                maxLength="19"
-              />
-
-              {validationErrors.cardNumber && (
-                <p className="text-sm text-red-500">{validationErrors.cardNumber}</p>
-              )}
-
-              <input
-                type="text"
-                name="cardName"
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 text-black"
-                value={paymentDetails.cardName}
-                onChange={handlePaymentChange}
-                placeholder="Name on Card"
-              />
-
-              {validationErrors.cardName && (
-                <p className="text-sm text-red-500">{validationErrors.cardName}</p>
-              )}
-
-              <div className="grid grid-cols-2 gap-4">
-                <input
-                  type="text"
-                  name="expiry"
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 text-black"
-                  value={paymentDetails.expiry}
-                  onChange={handlePaymentChange}
-                  placeholder="MM/YY"
-                  maxLength="5"
-                />
-
-                <input
-                  type="password"
-                  name="cvv"
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 text-black"
-                  value={paymentDetails.cvv}
-                  onChange={handlePaymentChange}
-                  placeholder="CVV"
-                  maxLength="3"
-                />
-              </div>
-
-              {validationErrors.expiry && (
-                <p className="text-sm text-red-500">{validationErrors.expiry}</p>
-              )}
-
-              {validationErrors.cvv && (
-                <p className="text-sm text-red-500">{validationErrors.cvv}</p>
-              )}
-            </div>
-          )}
-
-          {paymentMethod === "upi" && (
-            <div className="space-y-4 animate-fadeIn">
-              <input
-                type="text"
-                name="upiId"
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 text-black"
-                value={paymentDetails.upiId}
-                onChange={handlePaymentChange}
-                placeholder="username@upi"
-              />
-
-              {validationErrors.upiId && (
-                <p className="text-sm text-red-500">{validationErrors.upiId}</p>
-              )}
-            </div>
-          )}
-
-          {paymentMethod === "cash" && (
-            <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-4 flex items-start gap-3">
-              <FaMoneyBillWave className="text-green-500 text-xl flex-shrink-0 mt-1" />
-              <p className="text-sm text-green-700">
-                Pay with cash when your order is delivered.
+          <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-4 flex items-start gap-3 border border-green-200">
+            <FaMoneyBillWave className="text-green-500 text-xl flex-shrink-0 mt-1" />
+            <div>
+              <p className="text-sm font-bold text-green-900">Cash on Delivery (COD) Active</p>
+              <p className="text-xs text-green-700 mt-0.5 leading-relaxed">
+                Pay securely with cash or scan &amp; pay via UPI directly to the delivery rider at your doorstep. Online payments (UPI, Cards, and Internet Banking) are coming soon!
               </p>
             </div>
-          )}
+          </div>
         </div>
       </div>
     </div>

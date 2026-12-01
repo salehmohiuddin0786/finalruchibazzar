@@ -5,6 +5,8 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -26,32 +28,48 @@ import java.util.List;
 
 public class MainActivity extends BridgeActivity {
     private static final int PERMISSION_REQUEST_CODE = 1001;
+    private boolean permissionsRequested = false;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setupWindowAndTopMargin();
-        requestAppPermissions();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Request essential permissions once the Activity is resumed and visible
+        if (!permissionsRequested) {
+            new Handler(Looper.getMainLooper()).postDelayed(this::requestAppPermissions, 1000);
+        }
     }
 
     /**
      * Prevents the app content from merging with the top status bar / camera notch.
-     * Sets status bar background and applies system insets padding.
+     * Enforces fitSystemWindows and sets solid branding status bar background.
      */
     private void setupWindowAndTopMargin() {
         try {
             Window window = getWindow();
             if (window != null) {
+                // Remove any translucent flags that force drawing behind status bar
+                window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
                 window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
                 window.setStatusBarColor(Color.parseColor("#ea580c"));
 
+                // CRITICAL: Tells the window system to fit content strictly inside system windows
+                // This stops content (including webviews, modals and chat widgets) from drawing under the status bar
+                WindowCompat.setDecorFitsSystemWindows(window, true);
+
                 WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
                 if (controller != null) {
-                    controller.setAppearanceLightStatusBars(false);
+                    controller.setAppearanceLightStatusBars(false); // White icons on dark/orange status bar
                 }
 
                 View rootContent = findViewById(android.R.id.content);
                 if (rootContent != null) {
+                    rootContent.setFitsSystemWindows(true);
                     ViewCompat.setOnApplyWindowInsetsListener(rootContent, (view, windowInsets) -> {
                         Insets insets = windowInsets.getInsets(
                             WindowInsetsCompat.Type.statusBars() | WindowInsetsCompat.Type.displayCutout()
@@ -72,6 +90,7 @@ public class MainActivity extends BridgeActivity {
      * - Push notifications (for live order status updates on Android 13+)
      */
     private void requestAppPermissions() {
+        if (permissionsRequested) return;
         try {
             List<String> permissionsNeeded = new ArrayList<>();
 
@@ -89,11 +108,14 @@ public class MainActivity extends BridgeActivity {
             }
 
             if (!permissionsNeeded.isEmpty()) {
+                permissionsRequested = true;
                 ActivityCompat.requestPermissions(
                     this,
                     permissionsNeeded.toArray(new String[0]),
                     PERMISSION_REQUEST_CODE
                 );
+            } else {
+                permissionsRequested = true;
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -106,6 +128,8 @@ public class MainActivity extends BridgeActivity {
         try {
             WebView webView = getBridge().getWebView();
             if (webView != null) {
+                webView.setFitsSystemWindows(true);
+
                 WebSettings settings = webView.getSettings();
                 settings.setJavaScriptEnabled(true);
                 settings.setDomStorageEnabled(true);
@@ -129,5 +153,3 @@ public class MainActivity extends BridgeActivity {
         }
     }
 }
-
-

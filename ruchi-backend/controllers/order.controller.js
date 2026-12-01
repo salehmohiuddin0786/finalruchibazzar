@@ -168,6 +168,7 @@ const formatOrder = (order) => ({
   deliveryPartnerId: order.deliveryPartnerId,
   deliveryPartnerName: order.deliveryPartner?.name || null,
   deliveryStatus: order.deliveryStatus,
+  deliveryOtp: order.deliveryOtp || null,
   driver: order.deliveryPartner
     ? {
         id: order.deliveryPartner.id,
@@ -276,8 +277,57 @@ exports.createOrder = async (req, res) => {
 
     const userId = req.user.id;
 
-    const originalAmount = items.reduce((sum, item) => {
-      return sum + Number(item.price || 0) * Number(item.quantity || 1);
+    // Authoritative verification of ordered dishes from database
+    const dishIds = items.map((i) => i.dishId).filter(Boolean);
+    if (dishIds.length !== items.length) {
+      await transaction.rollback();
+      return res.status(400).json({
+        success: false,
+        message: "Every item must have a valid dishId",
+      });
+    }
+
+    const dbDishes = await Dish.findAll({
+      where: {
+        id: dishIds,
+        restaurantId,
+      },
+      transaction,
+    });
+
+    if (dbDishes.length !== items.length) {
+      await transaction.rollback();
+      return res.status(400).json({
+        success: false,
+        message: "One or more items do not belong to this restaurant or do not exist",
+      });
+    }
+
+    const unavailableDish = dbDishes.find((d) => d.isAvailable === false);
+    if (unavailableDish) {
+      await transaction.rollback();
+      return res.status(400).json({
+        success: false,
+        message: `Dish '${unavailableDish.name}' is currently unavailable`,
+      });
+    }
+
+    const dishMap = new Map(dbDishes.map((d) => [d.id, d]));
+
+    const validatedItems = items.map((item) => {
+      const dbDish = dishMap.get(item.dishId);
+      const verifiedPrice = Number(dbDish.price || 0);
+      const quantity = Math.max(1, Math.floor(Number(item.quantity || 1)));
+      return {
+        dishId: item.dishId,
+        quantity,
+        price: verifiedPrice,
+        name: dbDish.name,
+      };
+    });
+
+    const originalAmount = validatedItems.reduce((sum, item) => {
+      return sum + item.price * item.quantity;
     }, 0);
 
     let discount = 0;
@@ -413,17 +463,18 @@ exports.createOrder = async (req, res) => {
         paymentMethod: paymentMethod || "cash",
         status: ORDER_STATUS.PENDING,
         deliveryStatus: DELIVERY_STATUS.NOT_ASSIGNED,
+        deliveryOtp: String(Math.floor(1000 + Math.random() * 9000)),
         paymentStatus: "pending",
       },
       { transaction }
     );
 
     await OrderItem.bulkCreate(
-      items.map((item) => ({
+      validatedItems.map((item) => ({
         orderId: order.id,
         dishId: item.dishId,
-        quantity: Number(item.quantity || 1),
-        price: Number(item.price || 0),
+        quantity: item.quantity,
+        price: item.price,
       })),
       { transaction }
     );
@@ -492,6 +543,16 @@ exports.createOrder = async (req, res) => {
       orderSocket.emitOrderCreated(formattedOrder);
     } catch (socketError) {
       console.error("ORDER CREATION SOCKET EMIT ERROR:", socketError.message);
+    }
+
+    // 🚚 Auto-dispatch nearest delivery partner
+    try {
+      const { startDeliveryAssignment } = require("../services/deliveryAssignment.service");
+      startDeliveryAssignment(order.id).catch((dispatchErr) => {
+        console.warn(`Delivery auto-dispatch notice for order #${order.id}:`, dispatchErr.message);
+      });
+    } catch (dispatchErr) {
+      console.warn("Delivery auto-dispatch service trigger error:", dispatchErr.message);
     }
 
     // 🔔 Notify restaurant partner
@@ -744,6 +805,19 @@ exports.updateOrderStatus = async (req, res) => {
     }
 
     await order.update(updates);
+
+    // 🚚 Auto-dispatch nearest delivery partner if order is confirmed/preparing and unassigned
+    if (
+      [ORDER_STATUS.CONFIRMED, ORDER_STATUS.PREPARING].includes(status) &&
+      (!order.deliveryPartnerId || order.deliveryStatus === DELIVERY_STATUS.NOT_ASSIGNED)
+    ) {
+      try {
+        const { startDeliveryAssignment } = require("../services/deliveryAssignment.service");
+        startDeliveryAssignment(order.id).catch((dispatchErr) => {
+          console.warn(`Delivery auto-dispatch notice on status update for order #${order.id}:`, dispatchErr.message);
+        });
+      } catch (dispatchErr) {}
+    }
 
     if (assignedPartner) {
       const linkedUser = await findLinkedUserForPartner(assignedPartner);

@@ -131,6 +131,11 @@ module.exports = (sequelize) => {
       defaultValue: DELIVERY_STATUS.NOT_ASSIGNED,
     },
 
+    deliveryOtp: {
+      type: DataTypes.STRING(10),
+      allowNull: true,
+    },
+
     assignmentExpiresAt: {
       type: DataTypes.DATE,
       allowNull: true,
@@ -153,5 +158,22 @@ module.exports = (sequelize) => {
     deliveryLng: {
       type: DataTypes.FLOAT,
     },
+  }, {
+    tableName: "Orders",
+    timestamps: true,
+    indexes: [
+      {
+        name: "idx_orders_user_created",
+        fields: ["userId", "createdAt"],
+      },
+      {
+        name: "idx_orders_restaurant_status",
+        fields: ["restaurantId", "status"],
+      },
+      {
+        name: "idx_orders_delivery_partner_status",
+        fields: ["deliveryPartnerId", "deliveryStatus"],
+      },
+    ],
   });
 };

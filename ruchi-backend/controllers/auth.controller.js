@@ -446,17 +446,14 @@ const signupMainAdmin = async (req, res) => {
       });
     }
 
-    const adminCount = await User.count({ where: { role: ROLES.ADMIN } });
     const configuredSignupCode = process.env.MAINADMIN_SIGNUP_CODE;
 
-    // In production or when code is set, require valid signup code
-    if (configuredSignupCode || process.env.NODE_ENV === "production" || adminCount > 0) {
-      if (!configuredSignupCode || signupCode !== configuredSignupCode) {
-        return res.status(403).json({
-          success: false,
-          message: "Valid admin authorization signup code is required",
-        });
-      }
+    // Strict security: require valid non-empty signup code at all times
+    if (!configuredSignupCode || !signupCode || signupCode !== configuredSignupCode) {
+      return res.status(403).json({
+        success: false,
+        message: "Valid admin authorization signup code is required",
+      });
     }
 
     const existingEmail = await User.findOne({ where: { email } });

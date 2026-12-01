@@ -34,12 +34,26 @@ const getOrderStatusForDeliveryStatus = (status) => {
 };
 
 const findPartnerProfile = async (user) => {
+  if (!user) return null;
+
+  // Check by primary userId link
+  let profile = await DeliveryPartner.findOne({ where: { userId: user.id } });
+  if (profile) return profile;
+
+  // Fallback to email or phone and auto-link
   if (user.email) {
-    const byEmail = await DeliveryPartner.findOne({ where: { email: user.email } });
-    if (byEmail) return byEmail;
+    profile = await DeliveryPartner.findOne({ where: { email: user.email } });
+  }
+  if (!profile && user.phone) {
+    profile = await DeliveryPartner.findOne({ where: { phone: user.phone } });
   }
 
-  return DeliveryPartner.findOne({ where: { phone: user.phone } });
+  if (profile && !profile.userId) {
+    profile.userId = user.id;
+    await profile.save().catch(() => {});
+  }
+
+  return profile;
 };
 
 const getAssignedOrders = async (user, deliveryStatuses) => {
@@ -357,6 +371,17 @@ const updateOrderStatus = async (req, res, status, fields = {}) => {
     await order.save();
 
     if (normalizeDeliveryStatus(status) === "delivered") {
+      // 🔒 Verify customer 4-digit OTP if order has one
+      if (order.deliveryOtp) {
+        const providedOtp = String(req.body.otp || req.body.deliveryOtp || "").trim();
+        if (!providedOtp || providedOtp !== String(order.deliveryOtp).trim()) {
+          return res.status(400).json({
+            success: false,
+            message: "Invalid or missing 4-digit delivery OTP. Please ask the customer for their verification code.",
+          });
+        }
+      }
+
       req.user.totalDeliveries = Number(req.user.totalDeliveries || 0) + 1;
       req.user.isAvailable = true;
       await req.user.save();

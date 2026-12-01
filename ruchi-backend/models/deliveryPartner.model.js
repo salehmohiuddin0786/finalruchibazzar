@@ -10,6 +10,11 @@ module.exports = (sequelize) => {
         primaryKey: true,
       },
 
+      userId: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+      },
+
       // Basic Personal Information
       name: {
         type: DataTypes.STRING,

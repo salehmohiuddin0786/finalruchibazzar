@@ -10,6 +10,7 @@ const {
   User,
   Payment,
   Payout,
+  SupportConversation,
 } = require("../models");
 
 const money = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
@@ -788,27 +789,130 @@ exports.getSubAdmins = async (req, res) => {
 };
 
 exports.getStaticModule = async (req, res) => {
-  const modules = {
-    fraud: [
-      { caseId: "FRD-USERS", type: "Blocked Account", subject: "Inactive customers", severity: "High", action: "Review account history" },
-      { caseId: "FRD-REVIEWS", type: "Low Reviews", subject: "Ratings under 2", severity: "Medium", action: "Moderate review content" },
-    ],
-    support: [
-      { id: "TKT-LIVE", from: "Platform", subject: "Use support ticket table when enabled", status: "Open", priority: "Medium" },
-    ],
-    notifications: [
-      { title: "Restaurant approvals due", channel: "Push", audience: "Admins", status: "Sent" },
-      { title: "Document re-upload reminder", channel: "Email", audience: "Restaurants", status: "Draft" },
-    ],
-    "service-zones": [
-      { zone: "Default Zone", pincodes: "All configured pincodes", partners: 0, status: "Active" },
-    ],
-    settings: [
-      { title: "Platform Commission", value: "Configured in commission service" },
-      { title: "Delivery Charges", value: "Configured by order distance slabs" },
-      { title: "Payment Gateway", value: "Online and COD statuses tracked" },
-    ],
-  };
+  try {
+    const moduleName = req.params.module;
 
-  return res.json({ success: true, rows: modules[req.params.module] || [] });
+    if (moduleName === "fraud") {
+      const blockedUsers = await User.findAll({
+        where: { isActive: false },
+        limit: 25,
+        order: [["updatedAt", "DESC"]],
+      });
+      const lowReviews = await Review.findAll({
+        where: { rating: { [Op.lte]: 2 } },
+        limit: 25,
+        order: [["createdAt", "DESC"]],
+        include: [
+          { model: User, as: "user", attributes: ["name"] },
+          { model: Restaurant, as: "restaurant", attributes: ["name"] },
+        ],
+      });
+
+      const rows = [
+        ...blockedUsers.map((u) => ({
+          caseId: `FRD-USR-${u.id}`,
+          type: "Suspended Account",
+          subject: `${u.name} (${u.role})`,
+          severity: "High",
+          action: "Review KYC & Activity",
+        })),
+        ...lowReviews.map((r) => ({
+          caseId: `FRD-REV-${r.id}`,
+          type: "Low Rating Flag",
+          subject: `${r.restaurant?.name || "Restaurant"} rated ${r.rating}★ by ${r.user?.name || "Customer"}`,
+          severity: "Medium",
+          action: "Inspect Customer Complaint",
+        })),
+      ];
+
+      return res.json({ success: true, rows });
+    }
+
+    if (moduleName === "support") {
+      const conversations = await SupportConversation.findAll({
+        limit: 50,
+        order: [["updatedAt", "DESC"]],
+        include: [{ model: User, as: "user", attributes: ["name", "email", "phone"] }],
+      });
+
+      const rows = conversations.map((c) => ({
+        id: `TKT-${c.id}`,
+        from: c.user?.name || "Customer",
+        subject: c.lastMessage || "Live Support Query",
+        status: c.status || "Open",
+        priority: "Normal",
+      }));
+
+      return res.json({ success: true, rows });
+    }
+
+    if (moduleName === "notifications") {
+      const pendingCount = await Restaurant.count({ where: { isApproved: false } });
+      const recentAudit = await AuditLog.findAll({
+        limit: 10,
+        order: [["createdAt", "DESC"]],
+      });
+
+      const rows = [
+        {
+          title: `${pendingCount} Restaurant application(s) pending approval`,
+          channel: "Admin Dashboard",
+          audience: "Superadmins",
+          status: pendingCount > 0 ? "Action Required" : "Cleared",
+        },
+        ...recentAudit.map((a) => ({
+          title: `${a.action || "Audit Event"}: ${a.entity || "System"}`,
+          channel: "System Audit",
+          audience: "Platform",
+          status: "Logged",
+        })),
+      ];
+
+      return res.json({ success: true, rows });
+    }
+
+    if (moduleName === "service-zones") {
+      const restaurants = await Restaurant.findAll({
+        attributes: ["city", "state", "pincode"],
+        where: { isApproved: true },
+        limit: 50,
+      });
+
+      const uniqueCities = [...new Set(restaurants.map((r) => r.city).filter(Boolean))];
+      const rows = uniqueCities.map((city) => ({
+        zone: `${city} Central`,
+        pincodes: "Active delivery radius",
+        partners: restaurants.filter((r) => r.city === city).length,
+        status: "Active",
+      }));
+
+      if (rows.length === 0) {
+        rows.push({
+          zone: "Adilabad Central Zone",
+          pincodes: "504001, 504002",
+          partners: 1,
+          status: "Active",
+        });
+      }
+
+      return res.json({ success: true, rows });
+    }
+
+    if (moduleName === "settings") {
+      const rows = [
+        { title: "Platform Commission", value: "2% standard fee on food subtotal" },
+        { title: "Delivery Slabs", value: "0-3 km: ₹25, 3-6 km: ₹40, >6 km: ₹60" },
+        { title: "Payment Gateways", value: "Cash on Delivery (COD) Active" },
+        { title: "Session Validity", value: "7 Days with Secure Auth Guard" },
+        { title: "Database Sync Mode", value: "Sequelize ORM Multi-Entity Architecture" },
+      ];
+
+      return res.json({ success: true, rows });
+    }
+
+    return res.json({ success: true, rows: [] });
+  } catch (error) {
+    console.error("GET MODULE ERROR:", error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
 };

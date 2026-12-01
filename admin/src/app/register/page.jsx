@@ -89,13 +89,13 @@ const InputField = ({
   multiple = false,
 }) => (
   <div>
-    <label className="block text-sm font-medium text-black mb-1">
+    <label className="block text-xs font-semibold text-gray-700 mb-1.5">
       {label}
     </label>
 
     <div className="relative">
       {Icon && (
-        <Icon className="absolute left-3 top-3.5 h-5 w-5 text-gray-400" />
+        <Icon className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
       )}
 
       <input
@@ -107,8 +107,8 @@ const InputField = ({
         disabled={disabled}
         multiple={multiple}
         className={`w-full ${
-          Icon ? "pl-10" : "pl-4"
-        } pr-4 py-3 border-2 border-gray-200 rounded-xl focus:border-red-600 focus:ring-2 focus:ring-red-100 outline-none text-black disabled:bg-gray-100`}
+          Icon ? "pl-10" : "pl-3.5"
+        } pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 focus:bg-white focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none disabled:bg-gray-100 transition-all`}
       />
     </div>
   </div>
@@ -464,19 +464,21 @@ const PartnerRegister = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-black via-red-950 to-black p-4">
-      <div className="max-w-5xl mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden">
-        <div className="h-2 bg-gradient-to-r from-red-600 to-black"></div>
+    <div className="min-h-screen bg-[#F9FAFB] p-4 sm:p-6 lg:p-8">
+      <div className="max-w-4xl mx-auto bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden animate-page-in">
+        <div className="h-1.5 bg-red-600"></div>
 
-        <div className="p-6 md:p-8">
+        <div className="p-5 sm:p-8">
           <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-red-600 to-black rounded-2xl mb-3">
-              <Store className="text-white h-8 w-8" />
+            <div className="inline-flex items-center justify-center w-12 h-12 bg-red-600 rounded-2xl mb-3 shadow-xs">
+              <Store className="text-white h-6 w-6" />
             </div>
-            <h1 className="text-3xl font-bold text-black">
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
               Partner Restaurant Registration
             </h1>
-            <p className="text-gray-500 mt-1">Step {step} of 6</p>
+            <p className="text-xs sm:text-sm text-gray-500 mt-1">
+              Step {step} of 6 • Complete onboarding to go live on Ruchi Bazaar
+            </p>
           </div>
 
           <div className="mb-6 flex flex-col items-center">
@@ -712,21 +714,23 @@ const PartnerRegister = () => {
               </div>
             )}
 
-            <div className="flex justify-between mt-8">
+            <div className="flex justify-between mt-8 pt-5 border-t border-gray-100">
               {step > 1 ? (
-                <button type="button" onClick={prevStep} className="px-5 py-3 bg-gray-200 text-black rounded-xl flex items-center gap-2">
-                  <ArrowLeft size={18} /> Back
+                <button type="button" onClick={prevStep} className="px-5 py-2.5 border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 font-semibold text-sm rounded-xl flex items-center gap-2 transition-colors">
+                  <ArrowLeft size={16} /> Back
                 </button>
               ) : (
-                <div />
+                <button type="button" onClick={() => router.push("/Login")} className="px-4 py-2.5 text-sm font-semibold text-gray-500 hover:text-gray-800 transition-colors">
+                  Already registered? Sign in
+                </button>
               )}
 
               {step < 6 ? (
-                <button type="button" onClick={nextStep} className="px-5 py-3 bg-red-600 text-white rounded-xl flex items-center gap-2">
-                  Next <ArrowRight size={18} />
+                <button type="button" onClick={nextStep} className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-sm rounded-xl flex items-center gap-2 shadow-xs transition-colors">
+                  Next <ArrowRight size={16} />
                 </button>
               ) : (
-                <button type="submit" disabled={isLoading} className="px-6 py-3 bg-gradient-to-r from-red-600 to-black text-white rounded-xl disabled:opacity-60">
+                <button type="submit" disabled={isLoading} className="px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-sm rounded-xl disabled:opacity-60 shadow-xs transition-colors">
                   {isLoading ? "Submitting..." : "Submit Registration"}
                 </button>
               )}

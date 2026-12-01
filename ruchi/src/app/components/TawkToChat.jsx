@@ -134,12 +134,17 @@ export default function TawkToChat() {
         }}
       />
 
-      {/* Global CSS to suppress any intrusive native raw full-screen widget */}
+      {/* Global CSS to suppress any intrusive native raw full-screen widget & preserve safe-area */}
       <style jsx global>{`
         #tawk-bubble-container,
         .tawk-min-container,
         div[class*="tawk-min-container"] {
           display: none !important;
+        }
+        #tawk-chat-frame,
+        iframe[title*="chat widget" i] {
+          padding-top: env(safe-area-inset-top, 0px) !important;
+          box-sizing: border-box !important;
         }
       `}</style>
 

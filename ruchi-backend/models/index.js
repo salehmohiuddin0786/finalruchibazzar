@@ -82,6 +82,16 @@ const initAssociations = () => {
     as: "deliveryPartner",
   });
 
+  User.hasOne(DeliveryPartner, {
+    foreignKey: "userId",
+    as: "deliveryProfile",
+  });
+
+  DeliveryPartner.belongsTo(User, {
+    foreignKey: "userId",
+    as: "user",
+  });
+
 
   /* ---------- DISH ---------- */
   Dish.hasMany(OrderItem, { foreignKey: "dishId", as: "orderItems" });

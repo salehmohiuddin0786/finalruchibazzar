@@ -1,9 +1,7 @@
-import React from 'react'
+"use client";
 
-const page = () => {
-  return (
-    <div>page</div>
-  )
+import Dashboard from "../page";
+
+export default function DashboardPage() {
+  return <Dashboard />;
 }
-
-export default page

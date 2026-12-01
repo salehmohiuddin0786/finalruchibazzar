@@ -1,0 +1,10 @@
+Portal / Domain,Score / 100,Status,Critical Issues (P0),High Issues (P1),Medium Issues (P2),Low Issues (P3),Key Summary
+Customer Portal (https://ruchibazaar.in),86,Operational with Vulnerabilities,1,1,3,4,Full catalogue & checkout operational; client-side price parameter tampering risk in order creation.
+Super Admin Portal (https://admin.ruchibazaar.in),74,Partially Operational,0,3,4,2,"Core moderation active; Fraud, Support, Service Zones & Settings return hardcoded in-memory mock data."
+Restaurant Partner Portal (admin/),82,Operational with Caveats,0,1,3,3,"Live orders, menu & earnings operational; sound alerts active; lacks granular stock inventory & SLA timers."
+Delivery Partner Portal (https://delivery.ruchibazaar.in),78,Functionally Impaired,0,2,3,2,Orders viewable; /pick and /complete endpoints block role 'delivery' due to RBAC middleware check for 'partner'.
+Backend API (https://api.ruchibazaar.in),80,Stable with Security Gaps,1,2,4,3,Express 5 engine stable; orders lack server-side dish price re-validation; unrevoked 7-day JWTs.
+Database & Data Integrity,83,Structurally Sound,0,1,3,2,Sequelize models well defined; missing FK between Users and DeliveryPartners; auto sync on boot.
+Security Posture (OWASP Top 10),72,High Risk Exposure,1,3,4,2,P0 Price Tampering; non-HttpOnly localStorage JWTs; mainadmin signup code fallback risks.
+Performance & Web Vitals,88,Good / Optimized,0,0,2,3,Turbopack Next.js 16 build passed; all static pages pre-rendered; missing composite DB indexes on Orders.
+OVERALL ECOSYSTEM HEALTH,80.4,Production Active - Immediate Patching Required,1,5,10,8,Functional e-commerce platform requiring immediate server-side price validation and RBAC alignment.

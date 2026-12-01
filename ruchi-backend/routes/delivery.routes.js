@@ -19,20 +19,20 @@ router.put(
   deliveryController.assignDeliveryPartner
 );
 
-// ✅ Get My Deliveries (PARTNER)
+// ✅ Get My Deliveries (PARTNER & DELIVERY)
 router.get(
   "/my-orders",
   protect,
-  authorize("partner"),
+  authorize("partner", "delivery"),
   deliveryController.getMyDeliveries
 );
 
-router.get("/dashboard", protect, authorize("partner"), deliveryController.getDashboard);
-router.get("/history", protect, authorize("partner"), deliveryController.getHistory);
-router.get("/earnings", protect, authorize("partner"), deliveryController.getEarnings);
-router.get("/profile", protect, authorize("partner"), deliveryController.getProfile);
-router.get("/ratings", protect, authorize("partner"), deliveryController.getRatings);
-router.put("/availability", protect, authorize("partner"), deliveryController.updateAvailability);
+router.get("/dashboard", protect, authorize("partner", "delivery"), deliveryController.getDashboard);
+router.get("/history", protect, authorize("partner", "delivery"), deliveryController.getHistory);
+router.get("/earnings", protect, authorize("partner", "delivery"), deliveryController.getEarnings);
+router.get("/profile", protect, authorize("partner", "delivery"), deliveryController.getProfile);
+router.get("/ratings", protect, authorize("partner", "delivery"), deliveryController.getRatings);
+router.put("/availability", protect, authorize("partner", "delivery"), deliveryController.updateAvailability);
 router.post("/:id/accept", protect, authorize("partner", "delivery"), validateOrderAssignmentParam, deliveryController.acceptAssignment);
 router.post("/:id/reject", protect, authorize("partner", "delivery"), validateOrderAssignmentParam, deliveryController.rejectAssignment);
 
@@ -40,7 +40,7 @@ router.post("/:id/reject", protect, authorize("partner", "delivery"), validateOr
 router.put(
   "/pick/:id",
   protect,
-  authorize("partner"),
+  authorize("partner", "delivery"),
   deliveryController.pickOrder
 );
 
@@ -48,7 +48,7 @@ router.put(
 router.put(
   "/start/:id",
   protect,
-  authorize("partner"),
+  authorize("partner", "delivery"),
   deliveryController.startDelivery
 );
 
@@ -56,7 +56,7 @@ router.put(
 router.put(
   "/complete/:id",
   protect,
-  authorize("partner"),
+  authorize("partner", "delivery"),
   deliveryController.completeDelivery
 );
 
@@ -64,7 +64,7 @@ router.put(
 router.put(
   "/location/:id",
   protect,
-  authorize("partner"),
+  authorize("partner", "delivery"),
   deliveryController.updateLocation
 );
 

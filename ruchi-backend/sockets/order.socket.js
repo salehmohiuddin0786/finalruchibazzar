@@ -13,6 +13,23 @@ exports.initSocket = (server) => {
     },
   });
 
+  const jwt = require("jsonwebtoken");
+
+  io.use((socket, next) => {
+    const token =
+      socket.handshake.auth?.token ||
+      socket.handshake.headers?.authorization?.replace(/^Bearer\s+/i, "");
+    if (token) {
+      try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        socket.user = decoded;
+      } catch (err) {
+        // Continue connection but mark unauthenticated
+      }
+    }
+    next();
+  });
+
   io.on("connection", (socket) => {
     let connectedDeliveryPartnerId = null;
 
@@ -94,10 +111,9 @@ exports.emitOrderCreated = (order) => {
     io.to(`restaurant_${order.restaurantId}`).emit("newOrder", order);
   }
 
-  // Admin room and general broadcasts so open partner/admin portals receive the alert
+  // Targeted emissions to authorized rooms only (no global namespace leaks)
   io.to("admin").emit("newOrder", order);
   io.to("admin").emit("adminNewOrder", order);
-  io.emit("adminNewOrder", order);
 
   // User room for customer live updates
   if (order.userId) {

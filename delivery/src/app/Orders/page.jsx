@@ -68,6 +68,9 @@ export default function DeliveryOrders() {
   const [apiError, setApiError] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [otpModalOrder, setOtpModalOrder] = useState(null);
+  const [otpInput, setOtpInput] = useState('');
+  const [otpError, setOtpError] = useState('');
   const ordersPerPage = 6;
 
   const loadOrders = async () => {
@@ -426,6 +429,39 @@ export default function DeliveryOrders() {
     }
   };
 
+  const handleConfirmDeliveryOtp = async (e) => {
+    e.preventDefault();
+    if (!otpModalOrder) return;
+    const cleanOtp = otpInput.trim();
+    if (!/^\d{4}$/.test(cleanOtp)) {
+      setOtpError('Please enter the 4-digit OTP from the customer');
+      return;
+    }
+    setOtpError('');
+    try {
+      const orderId = getOrderRawId(otpModalOrder);
+      setUpdatingOrderId(otpModalOrder.id);
+      await deliveryApi(`/delivery/complete/${orderId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ otp: cleanOtp }),
+      });
+      const updatedOrder = { ...otpModalOrder, status: 'delivered' };
+      setApiOrders((prevOrders) =>
+        Array.isArray(prevOrders)
+          ? prevOrders.map((item) => (item.id === otpModalOrder.id ? updatedOrder : item))
+          : prevOrders
+      );
+      setSelectedOrder((current) => (current?.id === otpModalOrder.id ? updatedOrder : current));
+      setOtpModalOrder(null);
+      setOtpInput('');
+      await loadOrders();
+    } catch (err) {
+      setOtpError(err.message || 'Invalid OTP. Please verify with customer.');
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
+
   const renderDeliveryStepButton = (order, isFullWidth = false) => {
     const buttonBase = `${isFullWidth ? 'w-full justify-center px-4 py-3' : 'px-3 py-2'} inline-flex items-center gap-2 rounded-xl text-sm font-semibold transition-all disabled:opacity-60`;
     const isUpdating = updatingOrderId === order.id;
@@ -459,7 +495,12 @@ export default function DeliveryOrders() {
     if (order.status === 'on_the_way') {
       return (
         <button
-          onClick={(event) => updateDeliveryStep(order, 'complete', 'delivered', event)}
+          onClick={(event) => {
+            event?.stopPropagation();
+            setOtpError('');
+            setOtpInput('');
+            setOtpModalOrder(order);
+          }}
           disabled={isUpdating}
           className={`${buttonBase} bg-teal-600 text-white hover:bg-teal-700`}
         >
@@ -1313,6 +1354,72 @@ export default function DeliveryOrders() {
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {otpModalOrder && (
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4"
+            onClick={() => setOtpModalOrder(null)}
+          >
+            <div
+              className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">Verify Delivery OTP</h3>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Order #{getOrderRawId(otpModalOrder)} • Ask customer for their 4-digit code
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOtpModalOrder(null)}
+                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleConfirmDeliveryOtp} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                    4-Digit Customer OTP
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={otpInput}
+                    onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    placeholder="e.g. 4829"
+                    autoFocus
+                    className="w-full px-4 py-3 text-center text-2xl font-black tracking-[0.4em] rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-teal-500 text-gray-900"
+                  />
+                  {otpError && (
+                    <p className="text-xs font-medium text-red-600 mt-2">{otpError}</p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setOtpModalOrder(null)}
+                    className="px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={updatingOrderId === otpModalOrder.id}
+                    className="px-5 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 disabled:opacity-60"
+                  >
+                    {updatingOrderId === otpModalOrder.id ? 'Verifying...' : 'Confirm Delivery'}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}

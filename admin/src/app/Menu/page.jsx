@@ -9,23 +9,26 @@ import {
   Search,
   Grid,
   List,
-  ChevronDown,
-  Download,
   Edit2,
   Trash2,
   Eye,
   EyeOff,
-  ChefHat,
-  Utensils,
+  UtensilsCrossed,
   Image as ImageIcon,
-  Filter,
   AlertTriangle,
   Store,
-  Menu as MenuIcon,
+  CheckCircle2,
+  RefreshCw,
 } from "lucide-react";
-
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
+import {
+  PartnerShell,
+  PageHeader,
+  KpiCard,
+  StatusBadge,
+  EmptyState,
+  FeedbackBanner,
+  SkeletonGrid,
+} from "../components/PartnerUI";
 
 const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:7000").replace(/\/api\/?$/, "");
 
@@ -75,69 +78,35 @@ const getStorage = () =>
     ? localStorage
     : sessionStorage;
 
-const StatCard = ({ icon: Icon, title, value, bgColor }) => (
-  <div
-    className={`${bgColor} relative overflow-hidden rounded-3xl p-5 md:p-6 shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all duration-300`}
-  >
-    <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full" />
-    <div className="absolute -right-2 bottom-2 w-14 h-14 bg-white/10 rounded-full" />
-
-    <div className="relative flex items-center justify-between gap-3">
-      <div className="min-w-0">
-        <p className="text-white/85 text-xs md:text-sm font-semibold mb-1 truncate">
-          {title}
-        </p>
-        <h3 className="text-2xl md:text-4xl font-extrabold text-white">
-          {value}
-        </h3>
-      </div>
-
-      <div className="p-3 md:p-4 bg-white/20 backdrop-blur rounded-2xl shrink-0 shadow-inner">
-        <Icon className="text-white w-6 h-6 md:w-7 md:h-7" />
-      </div>
-    </div>
-  </div>
-);
-
 const DeleteModal = ({ isOpen, onClose, onConfirm, dishName }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] overflow-y-auto">
-      <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-
-      <div className="relative min-h-screen flex items-center justify-center p-3">
-        <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden">
-          <div className="bg-gradient-to-r from-red-600 to-orange-500 p-6 text-center">
-            <AlertTriangle className="text-white mx-auto mb-3" size={44} />
-            <h2 className="text-xl md:text-2xl font-bold text-white">
-              Delete Item
-            </h2>
-          </div>
-
-          <div className="p-5 text-center">
-            <p className="text-gray-800 text-lg mb-2">Are you sure?</p>
-            <p className="text-gray-600 font-medium mb-6 break-words">
-              &quot;{dishName}&quot;
-            </p>
-
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                onClick={onClose}
-                className="flex-1 px-6 py-3 border-2 border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 transition"
-              >
-                Cancel
-              </button>
-
-              <button
-                onClick={onConfirm}
-                className="flex-1 px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl flex items-center justify-center gap-2 transition"
-              >
-                <Trash2 size={18} />
-                Delete
-              </button>
-            </div>
-          </div>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+      <div className="fixed inset-0 bg-gray-900/50 backdrop-blur-xs" onClick={onClose} />
+      <div className="relative bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-md p-6 animate-page-in">
+        <div className="w-11 h-11 rounded-full bg-red-50 border border-red-100 flex items-center justify-center mx-auto mb-4">
+          <AlertTriangle className="text-red-600 w-5 h-5" />
+        </div>
+        <h2 className="text-lg font-bold text-gray-900 text-center">Delete Menu Item</h2>
+        <p className="text-xs sm:text-sm text-gray-500 text-center mt-2 mb-6 break-words">
+          Are you sure you want to permanently remove{" "}
+          <span className="font-semibold text-gray-800">&quot;{dishName}&quot;</span> from your menu?
+        </p>
+        <div className="flex gap-3">
+          <button
+            onClick={onClose}
+            className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl text-sm font-semibold hover:bg-gray-50 transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            className="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <Trash2 className="w-4 h-4" />
+            Delete Item
+          </button>
         </div>
       </div>
     </div>
@@ -163,13 +132,12 @@ const DishFormModal = ({ type, onClose, onSubmit, restaurantId, dish }) => {
 
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
-
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
       setErrors((prev) => ({
         ...prev,
-        image: "Image size should be less than 5MB",
+        image: "Image size must be less than 5MB",
       }));
       return;
     }
@@ -177,7 +145,7 @@ const DishFormModal = ({ type, onClose, onSubmit, restaurantId, dish }) => {
     if (!file.type.startsWith("image/")) {
       setErrors((prev) => ({
         ...prev,
-        image: "Please upload image file only",
+        image: "Please upload a valid image file",
       }));
       return;
     }
@@ -189,7 +157,6 @@ const DishFormModal = ({ type, onClose, onSubmit, restaurantId, dish }) => {
 
   const validateForm = () => {
     const newErrors = {};
-
     if (!formData.name.trim()) newErrors.name = "Dish name is required";
     if (!formData.price || Number(formData.price) <= 0)
       newErrors.price = "Valid price is required";
@@ -204,11 +171,9 @@ const DishFormModal = ({ type, onClose, onSubmit, restaurantId, dish }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     if (!validateForm()) return;
 
     setIsSubmitting(true);
-
     const submitData = new FormData();
     submitData.append("name", formData.name);
     submitData.append("price", formData.price);
@@ -223,156 +188,155 @@ const DishFormModal = ({ type, onClose, onSubmit, restaurantId, dish }) => {
     } else {
       await onSubmit(submitData);
     }
-
     setIsSubmitting(false);
   };
 
   return (
     <div className="fixed inset-0 z-[100] overflow-y-auto">
-      <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <div className="fixed inset-0 bg-gray-900/50 backdrop-blur-xs" onClick={onClose} />
 
       <div className="relative min-h-screen flex items-center justify-center p-3 sm:p-4">
-        <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
-          <div
-            className={`rounded-t-3xl p-5 md:p-6 flex justify-between items-start gap-4 ${
-              isEdit
-                ? "bg-gradient-to-r from-purple-600 to-pink-600"
-                : "bg-gradient-to-r from-blue-600 to-purple-600"
-            }`}
-          >
+        <div className="relative bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-xl max-h-[92vh] overflow-y-auto animate-page-in">
+          <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between sticky top-0 bg-white z-10">
             <div>
-              <h2 className="text-xl md:text-2xl font-bold text-white">
+              <h2 className="text-lg font-bold text-gray-900">
                 {isEdit ? "Edit Menu Item" : "Add New Menu Item"}
               </h2>
-              <p className="text-white/80 text-sm">
-                {isEdit ? "Update dish details" : "Create a new dish"}
+              <p className="text-xs text-gray-500 mt-0.5">
+                {isEdit ? "Update pricing, details, or availability" : "Publish a new dish to your live storefront"}
               </p>
             </div>
-
-            <button onClick={onClose} className="shrink-0">
-              <X className="text-white" size={26} />
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+              aria-label="Close modal"
+            >
+              <X className="w-5 h-5" />
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-4 md:p-6 space-y-5">
+          <form onSubmit={handleSubmit} className="p-5 space-y-4">
             <div>
-              <label className="text-sm font-semibold text-gray-800">
+              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                 Dish Name *
               </label>
               <input
                 value={formData.name}
-                onChange={(e) =>
-                  setFormData({ ...formData, name: e.target.value })
-                }
-                className="w-full mt-1 px-4 py-3 border-2 border-gray-200 focus:border-blue-500 rounded-xl text-gray-900 outline-none transition"
-                placeholder="Chicken Biryani"
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                placeholder="e.g., Hyderabadi Chicken Dum Biryani"
+                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 focus:bg-white focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition-all"
               />
-              {errors.name && (
-                <p className="text-red-600 text-sm mt-1">{errors.name}</p>
-              )}
+              {errors.name && <p className="text-red-600 text-xs mt-1">{errors.name}</p>}
             </div>
 
             <div>
-              <label className="text-sm font-semibold text-gray-800">
-                Price *
+              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                Price (₹) *
               </label>
               <input
                 type="number"
+                step="0.01"
                 value={formData.price}
-                onChange={(e) =>
-                  setFormData({ ...formData, price: e.target.value })
-                }
-                className="w-full mt-1 px-4 py-3 border-2 border-gray-200 focus:border-blue-500 rounded-xl text-gray-900 outline-none transition"
-                placeholder="299"
+                onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                placeholder="249"
+                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 focus:bg-white focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition-all"
               />
-              {errors.price && (
-                <p className="text-red-600 text-sm mt-1">{errors.price}</p>
-              )}
+              {errors.price && <p className="text-red-600 text-xs mt-1">{errors.price}</p>}
             </div>
 
             <div>
-              <label className="text-sm font-semibold text-gray-800">
+              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                 Description *
               </label>
               <textarea
-                rows={4}
+                rows={3}
                 value={formData.description}
-                onChange={(e) =>
-                  setFormData({ ...formData, description: e.target.value })
-                }
-                className="w-full mt-1 px-4 py-3 border-2 border-gray-200 focus:border-blue-500 rounded-xl text-gray-900 outline-none transition"
-                placeholder="Describe dish..."
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                placeholder="Describe ingredients, portion size, and spice level..."
+                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 focus:bg-white focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition-all"
               />
               {errors.description && (
-                <p className="text-red-600 text-sm mt-1">
-                  {errors.description}
-                </p>
+                <p className="text-red-600 text-xs mt-1">{errors.description}</p>
               )}
             </div>
 
-            <div>
-              <label className="text-sm font-semibold text-gray-800">
-                Dish Image {isEdit ? "" : "*"}
-              </label>
-
-              <div className="relative mt-1 border-2 border-dashed border-gray-300 hover:border-blue-500 rounded-xl p-4 md:p-6 transition">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageChange}
-                  className="absolute inset-0 opacity-0 cursor-pointer"
-                />
-
-                {imagePreview ? (
-                  <img
-                    src={imagePreview}
-                    alt="preview"
-                    className="w-full h-40 md:h-48 object-cover rounded-lg"
-                  />
-                ) : (
-                  <div className="text-center">
-                    <ImageIcon className="mx-auto text-gray-400" size={44} />
-                    <p className="text-gray-600 text-sm mt-2">Upload image</p>
-                  </div>
-                )}
+            <div className="flex items-center justify-between p-3.5 rounded-xl bg-gray-50 border border-gray-200">
+              <div>
+                <p className="text-sm font-semibold text-gray-900">Available for Ordering</p>
+                <p className="text-xs text-gray-500">Customers can add this item to cart</p>
               </div>
-
-              {errors.image && (
-                <p className="text-red-600 text-sm mt-1">{errors.image}</p>
-              )}
-            </div>
-
-            <label className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
-              <span className="font-semibold text-gray-800">Available</span>
               <input
                 type="checkbox"
                 checked={formData.isAvailable}
                 onChange={(e) =>
                   setFormData({ ...formData, isAvailable: e.target.checked })
                 }
+                className="w-4 h-4 accent-red-600 rounded"
               />
-            </label>
+            </div>
 
-            <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4">
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                Dish Photo {!isEdit && "*"}
+              </label>
+              <div className="border-2 border-dashed border-gray-300 rounded-xl p-4 text-center hover:border-red-400 transition-colors bg-gray-50/50">
+                {imagePreview ? (
+                  <div className="space-y-3">
+                    <img
+                      src={imagePreview}
+                      alt="Dish preview"
+                      className="h-40 w-full object-cover rounded-xl mx-auto"
+                    />
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer">
+                      <ImageIcon className="w-3.5 h-3.5 text-red-600" />
+                      Change Image
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImageChange}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                ) : (
+                  <label className="cursor-pointer block py-4">
+                    <ImageIcon className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+                    <p className="text-xs font-semibold text-gray-700">
+                      Click to upload dish image
+                    </p>
+                    <p className="text-[11px] text-gray-400 mt-0.5">
+                      PNG, JPG, WEBP up to 5MB
+                    </p>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageChange}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+              {errors.image && <p className="text-red-600 text-xs mt-1">{errors.image}</p>}
+            </div>
+
+            <div className="flex gap-3 pt-2 border-t border-gray-100">
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full sm:w-auto px-6 py-3 border rounded-xl hover:bg-gray-50 transition"
+                className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl text-sm font-semibold hover:bg-gray-50 transition-colors"
               >
                 Cancel
               </button>
-
               <button
+                type="submit"
                 disabled={isSubmitting}
-                className="w-full sm:w-auto px-8 py-3 bg-gradient-to-r from-green-600 to-emerald-500 text-white rounded-xl disabled:opacity-60 shadow-lg hover:shadow-xl transition"
+                className="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors shadow-xs"
               >
                 {isSubmitting
-                  ? isEdit
-                    ? "Updating..."
-                    : "Creating..."
+                  ? "Saving..."
                   : isEdit
-                  ? "Update Dish"
-                  : "Create Dish"}
+                  ? "Save Changes"
+                  : "Add to Menu"}
               </button>
             </div>
           </form>
@@ -382,173 +346,51 @@ const DishFormModal = ({ type, onClose, onSubmit, restaurantId, dish }) => {
   );
 };
 
-const EnhancedDishCard = ({ dish, onDelete, onEdit }) => {
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-
-  const imageUrl = getMediaUrl(dish.image, dish.name, dish.category);
-
-  return (
-    <>
-      <div className="group bg-white rounded-[1.7rem] shadow-lg hover:shadow-2xl overflow-hidden border border-gray-100 min-w-0 hover:-translate-y-1 transition-all duration-300">
-        <div className="relative h-44 sm:h-52 bg-gray-100 overflow-hidden">
-          {imageUrl ? (
-            <img
-              src={imageUrl}
-              alt={dish.name}
-              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-              onError={(e) => {
-                if (e.currentTarget.dataset.fallback !== "true") {
-                  e.currentTarget.dataset.fallback = "true";
-                  e.currentTarget.src = getDefaultFoodImage(dish.category, dish.name);
-                }
-              }}
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200">
-              <ChefHat className="text-gray-400" size={52} />
-            </div>
-          )}
-
-          <div className="absolute top-3 right-3">
-            <span
-              className={`px-3 py-1 rounded-full text-xs font-bold shadow ${
-                dish.isAvailable
-                  ? "bg-green-100 text-green-700"
-                  : "bg-red-100 text-red-700"
-              }`}
-            >
-              {dish.isAvailable ? "Available" : "Unavailable"}
-            </span>
-          </div>
-        </div>
-
-        <div className="p-4 md:p-5">
-          <div className="flex items-start justify-between gap-3 mb-2">
-            <h3 className="text-lg md:text-xl font-extrabold text-gray-900 truncate">
-              {dish.name}
-            </h3>
-
-            <p className="text-lg md:text-2xl font-extrabold text-blue-600 shrink-0">
-              ₹{dish.price}
-            </p>
-          </div>
-
-          <p className="text-gray-600 text-sm mb-4 line-clamp-2">
-            {dish.description}
-          </p>
-
-          <div className="flex gap-2 border-t pt-4">
-            <button
-              onClick={() => onEdit(dish)}
-              className="flex-1 flex items-center justify-center gap-1 px-3 py-2 bg-purple-100 text-purple-700 hover:bg-purple-600 hover:text-white rounded-xl text-sm font-semibold transition-all"
-            >
-              <Edit2 size={16} />
-              Edit
-            </button>
-
-            <button
-              onClick={() => setShowDeleteModal(true)}
-              className="flex-1 flex items-center justify-center gap-1 px-3 py-2 bg-red-100 text-red-700 hover:bg-red-600 hover:text-white rounded-xl text-sm font-semibold transition-all"
-            >
-              <Trash2 size={16} />
-              Delete
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <DeleteModal
-        isOpen={showDeleteModal}
-        onClose={() => setShowDeleteModal(false)}
-        onConfirm={() => {
-          onDelete(dish.id);
-          setShowDeleteModal(false);
-        }}
-        dishName={dish.name}
-      />
-    </>
-  );
-};
-
-const Menu = () => {
+export default function MenuPage() {
   const router = useRouter();
 
   const [dishes, setDishes] = useState([]);
-  const [restaurant, setRestaurant] = useState(null);
-  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [restaurant, setRestaurant] = useState(null);
   const [pageError, setPageError] = useState("");
-
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-
-  const [viewMode, setViewMode] = useState("grid");
+  const [toastMessage, setToastMessage] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [availabilityFilter, setAvailabilityFilter] = useState("all");
-  const [showFilters, setShowFilters] = useState(false);
-
+  const [viewMode, setViewMode] = useState("grid");
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedDish, setSelectedDish] = useState(null);
-
-  useEffect(() => {
-    const checkScreen = () => {
-      const mobile = window.innerWidth < 1024;
-      setIsMobile(mobile);
-      setSidebarOpen(!mobile);
-    };
-
-    checkScreen();
-    window.addEventListener("resize", checkScreen);
-
-    return () => window.removeEventListener("resize", checkScreen);
-  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     localStorage.removeItem("restaurant");
-    sessionStorage.removeItem("token");
-    sessionStorage.removeItem("user");
-    sessionStorage.removeItem("restaurant");
-
-    document.cookie =
-      "token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;";
-
+    localStorage.removeItem("partnerToken");
+    sessionStorage.clear();
     router.push("/Login");
   };
 
   const fetchRestaurantDetails = async () => {
     const token = getToken();
-
     const response = await fetch(`${API}/api/restaurants/my-restaurant`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-
     const data = await response.json();
-
     if (!response.ok) throw new Error(data.message || "Restaurant not found");
-
     const restaurantData = data.restaurant || data.data || data;
-
     setRestaurant(restaurantData);
     getStorage().setItem("restaurant", JSON.stringify(restaurantData));
-
     return restaurantData;
   };
 
   const fetchDishes = async (restaurantId) => {
     const token = getToken();
-
-    const response = await axios.get(
-      `${API}/api/dishes/restaurant/${restaurantId}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      }
-    );
-
+    const response = await axios.get(`${API}/api/dishes/restaurant/${restaurantId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
     const result = response.data.data || response.data.dishes || response.data;
-
     setDishes(Array.isArray(result) ? result : []);
   };
 
@@ -559,7 +401,6 @@ const Menu = () => {
       try {
         setLoading(true);
         setPageError("");
-
         const token = getToken();
         const userData =
           localStorage.getItem("user") || sessionStorage.getItem("user");
@@ -570,7 +411,6 @@ const Menu = () => {
         }
 
         const parsedUser = JSON.parse(userData);
-
         if (parsedUser.role !== "partner") {
           router.push("/Login");
           return;
@@ -578,14 +418,9 @@ const Menu = () => {
 
         if (!active) return;
 
-        setUser(parsedUser);
-
         let restaurantData = null;
-
         const storedRestaurant =
-          localStorage.getItem("restaurant") ||
-          sessionStorage.getItem("restaurant");
-
+          localStorage.getItem("restaurant") || sessionStorage.getItem("restaurant");
         if (storedRestaurant) {
           try {
             restaurantData = JSON.parse(storedRestaurant);
@@ -596,11 +431,9 @@ const Menu = () => {
         }
 
         if (!restaurantData?.id) restaurantData = await fetchRestaurantDetails();
-
         if (restaurantData?.id) await fetchDishes(restaurantData.id);
       } catch (error) {
         console.error("Menu init error:", error);
-
         if (active) {
           setPageError(error.message || "Unable to load menu");
           setRestaurant(null);
@@ -611,76 +444,101 @@ const Menu = () => {
     };
 
     init();
-
     return () => {
       active = false;
     };
   }, [router]);
 
   const refreshDishes = async () => {
-    if (restaurant?.id) await fetchDishes(restaurant.id);
+    if (!restaurant?.id) return;
+    setRefreshing(true);
+    try {
+      await fetchDishes(restaurant.id);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(""), 3000);
   };
 
   const handleAddDish = async (formData) => {
     try {
       const token = getToken();
-
       await axios.post(`${API}/api/dishes`, formData, {
         headers: {
           "Content-Type": "multipart/form-data",
           Authorization: `Bearer ${token}`,
         },
       });
-
       await refreshDishes();
       setShowAddModal(false);
+      showToast("Dish added to menu.");
     } catch (err) {
-      console.error("Add dish error:", err);
-
       if (err.response?.status === 401) handleLogout();
-
-      alert(err.response?.data?.message || "Failed to add dish");
+      setPageError(err.response?.data?.message || "Failed to add dish");
     }
   };
 
   const handleEditDish = async (id, formData) => {
     try {
       const token = getToken();
-
       await axios.put(`${API}/api/dishes/${id}`, formData, {
         headers: {
           "Content-Type": "multipart/form-data",
           Authorization: `Bearer ${token}`,
         },
       });
-
       await refreshDishes();
       setShowEditModal(false);
       setSelectedDish(null);
+      showToast("Dish updated successfully.");
     } catch (err) {
-      console.error("Edit dish error:", err);
-
       if (err.response?.status === 401) handleLogout();
+      setPageError(err.response?.data?.message || "Failed to update dish");
+    }
+  };
 
-      alert(err.response?.data?.message || "Failed to update dish");
+  const handleToggleAvailability = async (dish) => {
+    try {
+      const token = getToken();
+      const formData = new FormData();
+      formData.append("name", dish.name);
+      formData.append("price", dish.price);
+      formData.append("description", dish.description || "");
+      formData.append("isAvailable", String(!dish.isAvailable));
+
+      await axios.put(`${API}/api/dishes/${dish.id}`, formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      await refreshDishes();
+      showToast(
+        `${dish.name} marked as ${!dish.isAvailable ? "Available" : "Unavailable"}.`
+      );
+    } catch (err) {
+      if (err.response?.status === 401) handleLogout();
+      setPageError(err.response?.data?.message || "Failed to update availability");
     }
   };
 
   const deleteDish = async (id) => {
     try {
       const token = getToken();
-
       await axios.delete(`${API}/api/dishes/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-
       await refreshDishes();
+      setShowDeleteModal(false);
+      setSelectedDish(null);
+      showToast("Dish deleted from menu.");
     } catch (err) {
-      console.error("Delete dish error:", err);
-
       if (err.response?.status === 401) handleLogout();
-
-      alert(err.response?.data?.message || "Failed to delete dish");
+      setPageError(err.response?.data?.message || "Failed to delete dish");
     }
   };
 
@@ -703,338 +561,335 @@ const Menu = () => {
     return matchesSearch && matchesAvailability;
   });
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50">
-        <div className="flex-1 flex items-center justify-center px-4">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-16 w-16 md:h-20 md:w-20 border-4 border-blue-600 border-t-transparent mx-auto mb-4" />
-            <p className="text-gray-800 text-base md:text-lg font-medium">
-              Loading your menu...
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!restaurant) {
-    return (
-      <div className="flex min-h-screen items-center justify-center p-4 overflow-x-hidden bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50">
-        <div className="bg-white p-6 md:p-8 rounded-3xl shadow-xl text-center w-full max-w-md">
-          <Store className="mx-auto text-red-600 mb-4" size={48} />
-
-          <h2 className="text-xl md:text-2xl font-bold text-gray-900 mb-2">
-            Restaurant not found
-          </h2>
-
-          <p className="text-gray-600 mb-2 text-sm md:text-base">
-            {pageError || "Please complete your partner registration first."}
-          </p>
-
-          <button
-            onClick={() => router.push("/partner-register")}
-            className="w-full sm:w-auto px-6 py-3 bg-red-600 text-white rounded-xl mt-4"
-          >
-            Complete Registration
-          </button>
-
-          <button
-            onClick={handleLogout}
-            className="block mx-auto text-gray-500 mt-4"
-          >
-            Logout
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50">
-      {isMobile && !sidebarOpen && (
-        <button
-          onClick={() => setSidebarOpen(true)}
-          className="fixed top-4 left-4 z-[70] p-3 rounded-full bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-xl lg:hidden active:scale-95 transition"
-          aria-label="Open sidebar"
-        >
-          <MenuIcon size={22} />
-        </button>
+    <PartnerShell
+      title="Menu Management"
+      subtitle={
+        restaurant?.name
+          ? `Manage dishes, pricing, and availability for ${restaurant.name}`
+          : "Manage your restaurant menu"
+      }
+    >
+      <PageHeader
+        title="Menu & Dishes"
+        description="Add items, update prices, and toggle live kitchen availability."
+        breadcrumbs={[{ label: "Menu" }]}
+        actions={
+          <>
+            <button
+              onClick={refreshDishes}
+              disabled={refreshing || !restaurant?.id}
+              className="px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs sm:text-sm font-semibold text-gray-700 inline-flex items-center gap-1.5 disabled:opacity-50 transition-colors"
+            >
+              <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
+              <span>Refresh</span>
+            </button>
+            <button
+              onClick={() => setShowAddModal(true)}
+              disabled={!restaurant?.id}
+              className="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shadow-xs disabled:opacity-50 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Dish</span>
+            </button>
+          </>
+        }
+      />
+
+      <FeedbackBanner type="success" message={toastMessage} onDismiss={() => setToastMessage("")} />
+      <FeedbackBanner
+        type="error"
+        message={pageError}
+        onRetry={refreshDishes}
+        onDismiss={() => setPageError("")}
+      />
+
+      {/* KPI Summary */}
+      {loading ? (
+        <SkeletonGrid count={3} cols="grid-cols-1 sm:grid-cols-3" />
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+          <KpiCard
+            label="Total Dishes"
+            value={stats.total}
+            subtext="Listed on storefront"
+            icon={UtensilsCrossed}
+            tone="neutral"
+          />
+          <KpiCard
+            label="Available"
+            value={stats.available}
+            subtext="Currently orderable"
+            icon={CheckCircle2}
+            tone="emerald"
+          />
+          <KpiCard
+            label="Out of Stock"
+            value={stats.unavailable}
+            subtext="Hidden from checkout"
+            icon={EyeOff}
+            tone="red"
+          />
+        </div>
       )}
 
-      {isMobile && sidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[55] lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
+      {/* Search, Filter & View Mode Toolbar */}
+      <div className="bg-white rounded-2xl border border-gray-200/80 p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder="Search dishes by name or description..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition-all"
+          />
+        </div>
 
-      <div
-        className={`fixed lg:static inset-y-0 left-0 z-[60] transition-transform duration-300 ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-        }`}
-      >
-        <Sidebar
-          restaurantName={restaurant.name}
-          onLogout={handleLogout}
-          isOpen={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
-          onToggle={() => setSidebarOpen((prev) => !prev)}
-        />
+        <div className="flex items-center gap-2 flex-wrap">
+          <select
+            value={availabilityFilter}
+            onChange={(e) => setAvailabilityFilter(e.target.value)}
+            className="px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium text-gray-800 focus:bg-white focus:border-red-500 outline-none"
+          >
+            <option value="all">All Items ({stats.total})</option>
+            <option value="available">Available ({stats.available})</option>
+            <option value="unavailable">Out of Stock ({stats.unavailable})</option>
+          </select>
+
+          <div className="inline-flex rounded-xl border border-gray-200 bg-gray-50 p-1">
+            <button
+              onClick={() => setViewMode("grid")}
+              className={`p-1.5 rounded-lg transition-colors ${
+                viewMode === "grid"
+                  ? "bg-white text-red-600 shadow-xs"
+                  : "text-gray-500 hover:text-gray-800"
+              }`}
+              aria-label="Grid view"
+              title="Grid view"
+            >
+              <Grid className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setViewMode("list")}
+              className={`p-1.5 rounded-lg transition-colors ${
+                viewMode === "list"
+                  ? "bg-white text-red-600 shadow-xs"
+                  : "text-gray-500 hover:text-gray-800"
+              }`}
+              aria-label="List view"
+              title="List view"
+            >
+              <List className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div className="flex-1 min-w-0 overflow-x-hidden">
-        <Header
-          title="Menu Management"
-          restaurantName={restaurant.name}
-          userName={user?.name}
-          onLogout={handleLogout}
-          onMenuClick={() => setSidebarOpen(true)}
-          sidebarOpen={sidebarOpen}
+      {/* Menu Content */}
+      {loading ? (
+        <SkeletonGrid count={6} cols="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" />
+      ) : !restaurant?.id ? (
+        <EmptyState
+          icon={Store}
+          title="Restaurant profile not linked"
+          description="Please complete your restaurant registration or profile setup before adding dishes."
+          action={
+            <button
+              onClick={() => router.push("/Profile")}
+              className="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700"
+            >
+              Go to Store Profile
+            </button>
+          }
         />
-
-        <div className="p-3 sm:p-4 md:p-6 overflow-x-hidden">
-          <div className="relative bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 rounded-[2rem] p-5 md:p-8 mb-6 md:mb-8 text-white overflow-hidden shadow-2xl">
-            <div className="absolute -top-20 -right-20 w-52 h-52 bg-white/10 rounded-full blur-2xl" />
-            <div className="absolute bottom-0 left-0 w-40 h-40 bg-yellow-300/20 rounded-full blur-3xl" />
-
-            <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-white/80 text-sm font-medium mb-2">
-                  Restaurant Partner Panel
-                </p>
-
-                <h2 className="text-2xl md:text-4xl font-extrabold mb-2 truncate">
-                  Welcome back, {restaurant.name}! 👋
-                </h2>
-
-                <p className="text-white/85 text-sm md:text-base">
-                  Manage your dishes, availability, pricing, and menu updates
-                  easily.
-                </p>
-              </div>
-
-              <div className="bg-white/20 backdrop-blur rounded-3xl p-4 w-fit shadow-xl">
-                <Store className="w-12 h-12 md:w-16 md:h-16" />
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4 mb-6 md:mb-8">
-            <StatCard
-              icon={Utensils}
-              title="Total Items"
-              value={stats.total}
-              bgColor="bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700"
-            />
-
-            <StatCard
-              icon={Eye}
-              title="Available"
-              value={stats.available}
-              bgColor="bg-gradient-to-br from-emerald-400 via-green-500 to-teal-600"
-            />
-
-            <div className="col-span-2 lg:col-span-1">
-              <StatCard
-                icon={EyeOff}
-                title="Unavailable"
-                value={stats.unavailable}
-                bgColor="bg-gradient-to-br from-rose-400 via-red-500 to-orange-600"
-              />
-            </div>
-          </div>
-
-          <div className="bg-white/90 backdrop-blur rounded-3xl shadow-xl p-4 md:p-6 mb-6 md:mb-8 border border-white">
-            <div className="flex flex-col xl:flex-row gap-3">
-              <div className="flex-1 relative">
-                <Search
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-                  size={20}
+      ) : filteredDishes.length === 0 ? (
+        <EmptyState
+          icon={UtensilsCrossed}
+          title="No dishes found"
+          description={
+            searchTerm || availabilityFilter !== "all"
+              ? "Try adjusting your search or availability filter."
+              : "Your menu is currently empty. Add your first dish to start receiving orders."
+          }
+          action={
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700 inline-flex items-center gap-1.5"
+            >
+              <Plus className="w-4 h-4" />
+              Add First Dish
+            </button>
+          }
+        />
+      ) : viewMode === "grid" ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredDishes.map((dish) => (
+            <div
+              key={dish.id}
+              className="bg-white rounded-2xl border border-gray-200/80 overflow-hidden shadow-xs hover:shadow-md hover:border-gray-300/80 transition-all duration-200 flex flex-col"
+            >
+              <div className="relative h-44 bg-gray-100 overflow-hidden">
+                <img
+                  src={getMediaUrl(dish.image, dish.name, dish.category)}
+                  alt={dish.name}
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    if (e.currentTarget.dataset.fallback !== "true") {
+                      e.currentTarget.dataset.fallback = "true";
+                      e.currentTarget.src = getDefaultFoodImage(dish.category, dish.name);
+                    }
+                  }}
                 />
-
-                <input
-                  type="text"
-                  placeholder="Search dishes..."
-                  className="w-full pl-12 pr-4 py-3 border-2 border-gray-200 focus:border-purple-500 rounded-2xl text-gray-900 outline-none transition"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
+                <div className="absolute top-3 left-3">
+                  <StatusBadge
+                    status={dish.isAvailable ? "active" : "inactive"}
+                    label={dish.isAvailable ? "Available" : "Sold Out"}
+                  />
+                </div>
+                <div className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-white/95 backdrop-blur-xs text-sm font-bold text-gray-900 shadow-xs">
+                  ₹{Number(dish.price || 0).toFixed(0)}
+                </div>
               </div>
 
-              <button
-                onClick={() => setShowFilters(!showFilters)}
-                className="w-full xl:w-auto px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-2xl flex items-center justify-center gap-2 transition"
-              >
-                <Filter size={20} />
-                Filters
-                <ChevronDown size={16} />
-              </button>
+              <div className="p-4 flex-1 flex flex-col justify-between gap-4">
+                <div>
+                  <h3 className="text-base font-bold text-gray-900 truncate">
+                    {dish.name}
+                  </h3>
+                  <p className="text-xs text-gray-500 mt-1 line-clamp-2 leading-relaxed">
+                    {dish.description || "No description provided"}
+                  </p>
+                </div>
 
-              <div className="w-full xl:w-auto flex bg-gray-100 rounded-2xl p-1">
-                <button
-                  onClick={() => setViewMode("grid")}
-                  className={`flex-1 xl:flex-none p-3 rounded-xl transition ${
-                    viewMode === "grid"
-                      ? "bg-white shadow text-blue-600"
-                      : "text-gray-500"
-                  }`}
-                >
-                  <Grid size={20} className="mx-auto" />
-                </button>
-
-                <button
-                  onClick={() => setViewMode("list")}
-                  className={`flex-1 xl:flex-none p-3 rounded-xl transition ${
-                    viewMode === "list"
-                      ? "bg-white shadow text-blue-600"
-                      : "text-gray-500"
-                  }`}
-                >
-                  <List size={20} className="mx-auto" />
-                </button>
-              </div>
-
-              <button
-                onClick={() => setShowAddModal(true)}
-                className="w-full xl:w-auto px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-2xl flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition"
-              >
-                <Plus size={20} />
-                Add New Item
-              </button>
-            </div>
-
-            {showFilters && (
-              <div className="mt-4 pt-4 border-t flex flex-wrap gap-2">
-                {["all", "available", "unavailable"].map((filter) => (
+                <div className="flex items-center justify-between gap-2 pt-3 border-t border-gray-100">
                   <button
-                    key={filter}
-                    onClick={() => setAvailabilityFilter(filter)}
-                    className={`px-4 py-2 rounded-full text-sm capitalize transition ${
-                      availabilityFilter === filter
-                        ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow"
+                    onClick={() => handleToggleAvailability(dish)}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                      dish.isAvailable
+                        ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                         : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                     }`}
                   >
-                    {filter}
+                    {dish.isAvailable ? (
+                      <>
+                        <Eye className="w-3.5 h-3.5" />
+                        In Stock
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff className="w-3.5 h-3.5" />
+                        Hidden
+                      </>
+                    )}
                   </button>
-                ))}
-              </div>
-            )}
-          </div>
 
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-            <div className="min-w-0">
-              <h2 className="text-xl md:text-3xl font-extrabold text-gray-900 truncate">
-                {restaurant.name} Menu
-              </h2>
-              <p className="text-gray-600 text-sm md:text-base">
-                Showing {filteredDishes.length} of {dishes.length}
-              </p>
-            </div>
-
-            <button
-              onClick={() => {
-                const dataStr = JSON.stringify(filteredDishes, null, 2);
-                const dataUri =
-                  "data:application/json;charset=utf-8," +
-                  encodeURIComponent(dataStr);
-                const link = document.createElement("a");
-                link.href = dataUri;
-                link.download = `${restaurant.name}-menu.json`;
-                link.click();
-              }}
-              className="w-full md:w-auto px-4 py-2 text-gray-700 bg-white hover:bg-gray-50 rounded-xl flex items-center justify-center gap-2 shadow transition"
-            >
-              <Download size={18} />
-              Export
-            </button>
-          </div>
-
-          {filteredDishes.length > 0 ? (
-            viewMode === "grid" ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6">
-                {filteredDishes.map((dish) => (
-                  <EnhancedDishCard
-                    key={dish.id}
-                    dish={dish}
-                    onDelete={deleteDish}
-                    onEdit={(dish) => {
-                      setSelectedDish(dish);
-                      setShowEditModal(true);
-                    }}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {filteredDishes.map((dish) => (
-                  <div
-                    key={dish.id}
-                    className="bg-white rounded-2xl shadow-lg hover:shadow-xl p-4 flex flex-col sm:flex-row sm:items-center gap-4 transition"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-extrabold text-gray-900 truncate">
-                        {dish.name}
-                      </h3>
-                      <p className="text-gray-600 text-sm line-clamp-2">
-                        {dish.description}
-                      </p>
-                    </div>
-
-                    <p className="text-lg md:text-xl font-extrabold text-blue-600">
-                      ₹{dish.price}
-                    </p>
-
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => {
-                          setSelectedDish(dish);
-                          setShowEditModal(true);
-                        }}
-                        className="flex items-center gap-1 px-3 py-2 bg-purple-100 text-purple-700 hover:bg-purple-600 hover:text-white rounded-xl text-sm font-semibold transition"
-                      >
-                        <Edit2 size={16} />
-                        Edit
-                      </button>
-
-                      <button
-                        onClick={() => deleteDish(dish.id)}
-                        className="flex items-center gap-1 px-3 py-2 bg-red-100 text-red-700 hover:bg-red-600 hover:text-white rounded-xl text-sm font-semibold transition"
-                      >
-                        <Trash2 size={16} />
-                        Delete
-                      </button>
-                    </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => {
+                        setSelectedDish(dish);
+                        setShowEditModal(true);
+                      }}
+                      className="p-2 rounded-lg border border-gray-200 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors"
+                      aria-label={`Edit ${dish.name}`}
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSelectedDish(dish);
+                        setShowDeleteModal(true);
+                      }}
+                      className="p-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition-colors"
+                      aria-label={`Delete ${dish.name}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
-                ))}
+                </div>
               </div>
-            )
-          ) : (
-            <div className="bg-white rounded-3xl shadow-xl p-8 md:p-16 text-center">
-              <ChefHat className="mx-auto text-blue-600 mb-4" size={52} />
-
-              <h3 className="text-xl md:text-2xl font-bold text-gray-900 mb-2">
-                No menu items found
-              </h3>
-
-              <button
-                onClick={() => setShowAddModal(true)}
-                className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl mt-4 shadow-lg"
-              >
-                Add First Item
-              </button>
             </div>
-          )}
+          ))}
         </div>
-      </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-gray-50 border-b border-gray-200 text-xs uppercase tracking-wider text-gray-500">
+                <tr>
+                  <th className="px-4 py-3 text-left font-semibold">Dish</th>
+                  <th className="px-4 py-3 text-left font-semibold">Price</th>
+                  <th className="px-4 py-3 text-left font-semibold">Status</th>
+                  <th className="px-4 py-3 text-right font-semibold">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {filteredDishes.map((dish) => (
+                  <tr key={dish.id} className="hover:bg-gray-50/60 transition-colors">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3 min-w-[200px]">
+                        <img
+                          src={getMediaUrl(dish.image, dish.name, dish.category)}
+                          alt={dish.name}
+                          className="w-11 h-11 rounded-xl object-cover shrink-0 bg-gray-100"
+                        />
+                        <div className="min-w-0">
+                          <p className="font-semibold text-gray-900 truncate">{dish.name}</p>
+                          <p className="text-xs text-gray-500 truncate max-w-xs">
+                            {dish.description}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 font-bold text-gray-900 whitespace-nowrap">
+                      ₹{Number(dish.price || 0).toFixed(2)}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <button onClick={() => handleToggleAvailability(dish)}>
+                        <StatusBadge
+                          status={dish.isAvailable ? "active" : "inactive"}
+                          label={dish.isAvailable ? "Available" : "Sold Out"}
+                        />
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          onClick={() => {
+                            setSelectedDish(dish);
+                            setShowEditModal(true);
+                          }}
+                          className="p-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50"
+                          aria-label={`Edit ${dish.name}`}
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            setSelectedDish(dish);
+                            setShowDeleteModal(true);
+                          }}
+                          className="p-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
+                          aria-label={`Delete ${dish.name}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {showAddModal && (
         <DishFormModal
           type="add"
           onClose={() => setShowAddModal(false)}
           onSubmit={handleAddDish}
-          restaurantId={restaurant.id}
+          restaurantId={restaurant?.id}
         />
       )}
 
@@ -1046,11 +901,20 @@ const Menu = () => {
             setSelectedDish(null);
           }}
           onSubmit={handleEditDish}
+          restaurantId={restaurant?.id}
           dish={selectedDish}
         />
       )}
-    </div>
-  );
-};
 
-export default Menu;
+      <DeleteModal
+        isOpen={showDeleteModal}
+        onClose={() => {
+          setShowDeleteModal(false);
+          setSelectedDish(null);
+        }}
+        onConfirm={() => deleteDish(selectedDish?.id)}
+        dishName={selectedDish?.name || ""}
+      />
+    </PartnerShell>
+  );
+}
