@@ -20,20 +20,20 @@ module.exports = (sequelize) => {
       defaultValue: "cash",
     },
     amount: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       allowNull: false,
       defaultValue: 0,
     },
     foodSubtotal: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       defaultValue: 0,
     },
     taxAmount: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       defaultValue: 0,
     },
     deliveryFee: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       defaultValue: 0,
     },
     currency: {
@@ -57,11 +57,11 @@ module.exports = (sequelize) => {
       allowNull: true,
     },
     gatewayFee: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       defaultValue: 0,
     },
     netAmount: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       allowNull: false,
       defaultValue: 0,
     },

@@ -112,8 +112,12 @@ export default function AdminOrderNotifications() {
       .then((io) => {
         if (isCancelled || !io) return;
         const socketUrl = getSocketUrl();
+        const adminToken = typeof window !== "undefined"
+          ? (localStorage.getItem("token") || sessionStorage.getItem("token") || "")
+          : "";
         const socket = io(socketUrl, {
           transports: ["websocket", "polling"],
+          auth: { token: adminToken },
           reconnection: true,
           reconnectionAttempts: 20,
           reconnectionDelay: 1500,

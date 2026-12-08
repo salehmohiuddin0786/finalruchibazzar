@@ -879,32 +879,32 @@ exports.getStaticModule = async (req, res) => {
       });
 
       const uniqueCities = [...new Set(restaurants.map((r) => r.city).filter(Boolean))];
-      const rows = uniqueCities.map((city) => ({
-        zone: `${city} Central`,
-        pincodes: "Active delivery radius",
-        partners: restaurants.filter((r) => r.city === city).length,
-        status: "Active",
-      }));
-
-      if (rows.length === 0) {
-        rows.push({
-          zone: "Adilabad Central Zone",
-          pincodes: "504001, 504002",
-          partners: 1,
+      const rows = uniqueCities.map((city) => {
+        const cityRestaurants = restaurants.filter((r) => r.city === city);
+        const pincodes = [...new Set(cityRestaurants.map((r) => r.pincode).filter(Boolean))];
+        return {
+          zone: `${city} Central`,
+          pincodes: pincodes.length > 0 ? pincodes.join(", ") : "Active delivery radius",
+          partners: cityRestaurants.length,
           status: "Active",
-        });
-      }
+        };
+      });
 
       return res.json({ success: true, rows });
     }
 
     if (moduleName === "settings") {
+      const { PLATFORM_COMMISSION_PERCENT, JWT_EXPIRES_IN } = require("../config/constants");
+      const [activeRestaurants, activeDrivers] = await Promise.all([
+        Restaurant.count({ where: { isApproved: true } }),
+        DeliveryPartner.count({ where: { isActive: true } }),
+      ]);
       const rows = [
-        { title: "Platform Commission", value: "2% standard fee on food subtotal" },
-        { title: "Delivery Slabs", value: "0-3 km: ₹25, 3-6 km: ₹40, >6 km: ₹60" },
+        { title: "Platform Commission", value: `${PLATFORM_COMMISSION_PERCENT}% standard fee on food subtotal` },
+        { title: "Delivery Slabs", value: "0-5 km: ₹15, 5-7 km: ₹18, >7 km: ₹21 + ₹4/km" },
         { title: "Payment Gateways", value: "Cash on Delivery (COD) Active" },
-        { title: "Session Validity", value: "7 Days with Secure Auth Guard" },
-        { title: "Database Sync Mode", value: "Sequelize ORM Multi-Entity Architecture" },
+        { title: "Session Validity", value: `${JWT_EXPIRES_IN} with JWT & Socket Auth Guard` },
+        { title: "Active Network", value: `${activeRestaurants} approved restaurants, ${activeDrivers} active riders` },
       ];
 
       return res.json({ success: true, rows });

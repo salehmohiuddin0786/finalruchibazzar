@@ -16,41 +16,41 @@ module.exports = (sequelize) => {
 
     // 💰 PRICING
     originalAmount: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       allowNull: false,
     },
 
     subtotal: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       allowNull: true,
       defaultValue: 0,
     },
 
     taxAmount: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       allowNull: true,
       defaultValue: 0,
     },
 
     deliveryFee: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       allowNull: true,
       defaultValue: 0,
     },
 
     platformFee: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       allowNull: true,
       defaultValue: 0,
     },
 
     totalAmount: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       allowNull: false,
     },
 
     discount: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       defaultValue: 0,
     },
 
@@ -64,27 +64,27 @@ module.exports = (sequelize) => {
     },
 
     restaurantFundedDiscount: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       defaultValue: 0,
     },
 
     platformFundedDiscount: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       defaultValue: 0,
     },
 
     platformCommission: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       defaultValue: 0,
     },
 
     restaurantEarning: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       defaultValue: 0,
     },
 
     deliveryEarning: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(12, 2),
       defaultValue: 0,
     },
 

@@ -3,6 +3,9 @@ const db = require("../models");
 const Cart = db.Cart;
 const Dish = db.Dish;
 
+const isValidCartId = (cartId) =>
+  typeof cartId === "string" && cartId.trim().length >= 8 && cartId.trim().length <= 128 && cartId !== "saved-items";
+
 /*
 |--------------------------------------------------------------------------
 | ADD TO CART
@@ -12,19 +15,19 @@ exports.addToCart = async (req, res) => {
   try {
     const { cartId, dishId, quantity } = req.body;
 
-    if (!cartId || !dishId) {
+    if (!isValidCartId(cartId) || !dishId) {
       return res.status(400).json({
         success: false,
-        message: "cartId and dishId are required",
+        message: "Valid cartId and dishId are required",
       });
     }
 
-    const qty = Number(quantity) || 1;
+    const qty = Math.floor(Number(quantity) || 1);
 
-    if (qty < 1) {
+    if (qty < 1 || qty > 50) {
       return res.status(400).json({
         success: false,
-        message: "Quantity must be at least 1",
+        message: "Quantity must be between 1 and 50",
       });
     }
 
@@ -86,7 +89,7 @@ exports.getCart = async (req, res) => {
   try {
     const { cartId } = req.params;
 
-    if (!cartId || cartId === "saved-items") {
+    if (!isValidCartId(cartId)) {
       return res.status(400).json({
         success: false,
         message: "Valid cartId is required",
@@ -129,12 +132,13 @@ exports.getCart = async (req, res) => {
 exports.updateCart = async (req, res) => {
   try {
     const { id } = req.params;
-    const quantity = Number(req.body.quantity);
+    const quantity = Math.floor(Number(req.body.quantity));
+    const cartId = req.body.cartId || req.headers["x-cart-id"];
 
-    if (!quantity || quantity < 1) {
+    if (!quantity || quantity < 1 || quantity > 50) {
       return res.status(400).json({
         success: false,
-        message: "Quantity must be at least 1",
+        message: "Quantity must be between 1 and 50",
       });
     }
 
@@ -144,6 +148,13 @@ exports.updateCart = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: "Item not found",
+      });
+    }
+
+    if (cartId && item.cartId !== cartId) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied for this cart item",
       });
     }
 

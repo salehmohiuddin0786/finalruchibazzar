@@ -650,6 +650,10 @@ exports.getRestaurantOrders = async (req, res) => {
       }
     }
 
+    const page = Math.max(1, parseInt(req.query.page || 1, 10));
+    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit || 100, 10)));
+    const offset = (page - 1) * limit;
+
     const orders = await Order.findAll({
       where: { restaurantId },
       include: [
@@ -663,6 +667,8 @@ exports.getRestaurantOrders = async (req, res) => {
         { model: DeliveryPartner, as: "deliveryPartner" },
       ],
       order: [["createdAt", "DESC"]],
+      limit,
+      offset,
     });
 
     return res.status(200).json({
@@ -762,6 +768,34 @@ exports.updateOrderStatus = async (req, res) => {
         return res.status(403).json({
           success: false,
           message: "Access denied. You can only update orders for your own restaurant.",
+        });
+      }
+    }
+
+    if (status) {
+      const validStatuses = Object.values(ORDER_STATUS);
+      if (!validStatuses.includes(status)) {
+        return res.status(400).json({
+          success: false,
+          message: `Invalid order status '${status}'`,
+        });
+      }
+
+      const currentStatus = String(order.status || "").toLowerCase();
+      const targetStatus = String(status).toLowerCase();
+      if (
+        ["delivered", "cancelled"].includes(currentStatus) &&
+        currentStatus !== targetStatus
+      ) {
+        return res.status(409).json({
+          success: false,
+          message: `Order is already ${order.status} and cannot transition to ${status}`,
+        });
+      }
+      if (targetStatus === "pending" && currentStatus !== "pending") {
+        return res.status(409).json({
+          success: false,
+          message: "Cannot revert an active order back to pending",
         });
       }
     }

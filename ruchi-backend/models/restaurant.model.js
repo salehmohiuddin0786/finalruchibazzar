@@ -86,7 +86,7 @@ module.exports = (sequelize) => {
 
     foodType: DataTypes.STRING,
     preparationTime: DataTypes.INTEGER,
-    minimumOrderValue: DataTypes.FLOAT,
+    minimumOrderValue: DataTypes.DECIMAL(12, 2),
     deliveryRadius: DataTypes.FLOAT,
 
     openingTime: DataTypes.STRING,
@@ -161,7 +161,7 @@ module.exports = (sequelize) => {
     },
 
     commissionRate: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(5, 2),
       defaultValue: 2,
     },
 

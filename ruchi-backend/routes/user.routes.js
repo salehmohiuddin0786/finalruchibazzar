@@ -15,6 +15,7 @@ const {
 } = require("../controllers/user.controller");
 
 const { protect } = require("../middlewares/auth.middleware");
+const { authLimiter } = require("../middlewares/rateLimit.middleware");
 
 /*
 |--------------------------------------------------------------------------
@@ -40,6 +41,6 @@ router.put("/location", protect, updateLocation);
 // 🗑️ Delete Account & Data (In-app and Web-triggered)
 router.delete("/profile", protect, deleteAccount);
 router.delete("/account", protect, deleteAccount);
-router.post("/delete-request", requestAccountDeletion);
+router.post("/delete-request", authLimiter, requestAccountDeletion);
 
 module.exports = router;

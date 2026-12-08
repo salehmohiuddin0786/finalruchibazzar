@@ -1,5 +1,6 @@
-const { Op } = require("sequelize");
+const { Op, Transaction } = require("sequelize");
 const {
+  sequelize,
   Payout,
   Earning,
   Restaurant,
@@ -181,38 +182,48 @@ exports.getPartnerEarnings = async (req, res) => {
  * -------------------------------------------------------------
  */
 exports.requestPartnerPayout = async (req, res) => {
+  let transaction;
   try {
-    const restaurant = await Restaurant.findOne({
-      where: { ownerId: req.user.id },
-    });
-
-    if (!restaurant) {
-      return res.status(404).json({ success: false, message: "Restaurant not found." });
-    }
-
-    if (!restaurant.accountNumber && !restaurant.upiId) {
-      return res.status(400).json({
-        success: false,
-        message: "Please add your Bank Account or UPI ID in Profile Settings before requesting a payout.",
-      });
-    }
-
     const { amount } = req.body;
     const requestedAmount = Number(amount);
 
-    if (!requestedAmount || requestedAmount < 100) {
+    if (!requestedAmount || !Number.isFinite(requestedAmount) || requestedAmount < 100) {
       return res.status(400).json({
         success: false,
         message: "Minimum payout request amount is ₹100.",
       });
     }
 
-    // Calculate unencumbered available balance
+    transaction = await sequelize.transaction({
+      isolationLevel: Transaction.ISOLATION_LEVELS.READ_COMMITTED,
+    });
+
+    const restaurant = await Restaurant.findOne({
+      where: { ownerId: req.user.id },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!restaurant) {
+      await transaction.rollback();
+      return res.status(404).json({ success: false, message: "Restaurant not found." });
+    }
+
+    if (!restaurant.accountNumber && !restaurant.upiId) {
+      await transaction.rollback();
+      return res.status(400).json({
+        success: false,
+        message: "Please add your Bank Account or UPI ID in Profile Settings before requesting a payout.",
+      });
+    }
+
+    // Calculate unencumbered available balance inside locked transaction
     const accruedEarnings = await Earning.findAll({
       where: {
         restaurantId: restaurant.id,
         status: "accrued",
       },
+      transaction,
     });
 
     const totalAccrued = accruedEarnings.reduce(
@@ -225,6 +236,7 @@ exports.requestPartnerPayout = async (req, res) => {
         restaurantId: restaurant.id,
         status: { [Op.in]: ["pending", "approved", "processing"] },
       },
+      transaction,
     });
 
     const activePayoutSum = activePayouts.reduce(
@@ -235,6 +247,7 @@ exports.requestPartnerPayout = async (req, res) => {
     const available = Math.max(0, totalAccrued - activePayoutSum);
 
     if (requestedAmount > available) {
+      await transaction.rollback();
       return res.status(400).json({
         success: false,
         message: `Requested amount ₹${requestedAmount} exceeds your available balance of ₹${available.toFixed(2)}.`,
@@ -243,21 +256,26 @@ exports.requestPartnerPayout = async (req, res) => {
 
     const payoutNumber = `PO-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
 
-    const payout = await Payout.create({
-      payoutNumber,
-      restaurantId: restaurant.id,
-      amount: requestedAmount,
-      approvedAmount: requestedAmount,
-      status: "pending",
-      beneficiaryName: restaurant.accountHolderName || restaurant.name,
-      accountNumberMasked: maskAccountNumber(restaurant.accountNumber),
-      ifscCode: restaurant.ifscCode || null,
-      bankName: restaurant.bankName || null,
-      upiId: restaurant.upiId || null,
-      paymentMode: restaurant.accountNumber ? "NEFT" : "UPI",
-      reconciliationStatus: "unverified",
-      initiatedAt: new Date(),
-    });
+    const payout = await Payout.create(
+      {
+        payoutNumber,
+        restaurantId: restaurant.id,
+        amount: requestedAmount,
+        approvedAmount: requestedAmount,
+        status: "pending",
+        beneficiaryName: restaurant.accountHolderName || restaurant.name,
+        accountNumberMasked: maskAccountNumber(restaurant.accountNumber),
+        ifscCode: restaurant.ifscCode || null,
+        bankName: restaurant.bankName || null,
+        upiId: restaurant.upiId || null,
+        paymentMode: restaurant.accountNumber ? "NEFT" : "UPI",
+        reconciliationStatus: "unverified",
+        initiatedAt: new Date(),
+      },
+      { transaction }
+    );
+
+    await transaction.commit();
 
     return res.status(201).json({
       success: true,
@@ -265,6 +283,9 @@ exports.requestPartnerPayout = async (req, res) => {
       payout,
     });
   } catch (error) {
+    if (transaction && !transaction.finished) {
+      await transaction.rollback();
+    }
     console.error("REQUEST PAYOUT ERROR:", error);
     return res.status(500).json({ success: false, message: error.message });
   }

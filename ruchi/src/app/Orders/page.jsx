@@ -520,7 +520,11 @@ const Page = () => {
     ensureSocketIo()
       .then((io) => {
         if (cancelled || !io) return;
-        socket = io(socketUrl, { transports: ['websocket', 'polling'] });
+        const authToken = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+        socket = io(socketUrl, {
+          transports: ['websocket', 'polling'],
+          auth: { token: authToken || '' },
+        });
         socket.emit('joinUserRoom', userData.id);
         socket.on('deliveryLocationUpdated', updateOrderLocation);
         socket.on('deliveryAssigned', () => fetchOrders(true));

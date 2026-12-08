@@ -83,6 +83,7 @@ export default function DeliveryAssignmentPopup() {
 
       socket = window.io(API_ORIGIN, {
         transports: ["websocket", "polling"],
+        auth: { token: getDeliveryToken() || "" },
         reconnection: true,
       });
 

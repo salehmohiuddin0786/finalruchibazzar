@@ -14,20 +14,28 @@ exports.initSocket = (server) => {
   });
 
   const jwt = require("jsonwebtoken");
+  const { User, Restaurant } = require("../models");
 
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     const token =
       socket.handshake.auth?.token ||
       socket.handshake.headers?.authorization?.replace(/^Bearer\s+/i, "");
-    if (token) {
-      try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        socket.user = decoded;
-      } catch (err) {
-        // Continue connection but mark unauthenticated
-      }
+    if (!token) {
+      return next(new Error("Authentication token required"));
     }
-    next();
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const user = await User.findByPk(decoded.id, {
+        attributes: ["id", "role", "isActive"],
+      });
+      if (!user || !user.isActive) {
+        return next(new Error("User not found or blocked"));
+      }
+      socket.user = { id: user.id, role: user.role };
+      return next();
+    } catch (err) {
+      return next(new Error("Invalid or expired socket token"));
+    }
   });
 
   io.on("connection", (socket) => {
@@ -35,21 +43,41 @@ exports.initSocket = (server) => {
 
     socket.on("joinUserRoom", (userId) => {
       const cleanId = Number(userId);
-      if (cleanId > 0) {
+      if (!socket.user || cleanId <= 0) return;
+      if (socket.user.role === "admin" || Number(socket.user.id) === cleanId) {
         socket.join(`user_${cleanId}`);
       }
     });
 
-    socket.on("joinRestaurantRoom", (restaurantId) => {
+    socket.on("joinRestaurantRoom", async (restaurantId) => {
       const cleanId = Number(restaurantId);
-      if (cleanId > 0) {
+      if (!socket.user || cleanId <= 0) return;
+      if (socket.user.role === "admin") {
         socket.join(`restaurant_${cleanId}`);
+        return;
+      }
+      if (socket.user.role === "partner") {
+        try {
+          const restaurant = await Restaurant.findOne({
+            where: { id: cleanId, ownerId: socket.user.id },
+            attributes: ["id"],
+          });
+          if (restaurant) {
+            socket.join(`restaurant_${cleanId}`);
+          }
+        } catch (err) {
+          console.error("Socket restaurant room check failed:", err.message);
+        }
       }
     });
 
     socket.on("joinDeliveryRoom", (partnerId) => {
       const cleanId = Number(partnerId);
-      if (cleanId > 0) {
+      if (!socket.user || cleanId <= 0) return;
+      if (
+        ["partner", "delivery", "admin"].includes(socket.user.role) &&
+        (socket.user.role === "admin" || Number(socket.user.id) === cleanId)
+      ) {
         connectedDeliveryPartnerId = cleanId;
         socket.join(`delivery_${cleanId}`);
       }
@@ -57,14 +85,20 @@ exports.initSocket = (server) => {
 
     socket.on("registerDeliveryPartner", (partnerId) => {
       const cleanId = Number(partnerId);
-      if (cleanId > 0) {
+      if (!socket.user || cleanId <= 0) return;
+      if (
+        ["partner", "delivery", "admin"].includes(socket.user.role) &&
+        (socket.user.role === "admin" || Number(socket.user.id) === cleanId)
+      ) {
         connectedDeliveryPartnerId = cleanId;
         socket.join(`delivery_${cleanId}`);
       }
     });
 
     socket.on("joinAdminRoom", () => {
-      socket.join("admin");
+      if (socket.user && socket.user.role === "admin") {
+        socket.join("admin");
+      }
     });
 
     socket.on("joinChatRoom", (conversationId) => {

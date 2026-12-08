@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const path = require("path");
+const zlib = require("zlib");
 
 const { corsOptions } = require("./config/corsOptions");
 const { apiLimiter, authLimiter, orderLimiter } = require("./middlewares/rateLimit.middleware");
@@ -39,6 +40,33 @@ app.use(cors(corsOptions));
 // ✅ Body parsers with safe payload size limits
 app.use(express.json({ limit: "5mb" }));
 app.use(express.urlencoded({ extended: true, limit: "5mb" }));
+
+// ✅ Lightweight built-in Brotli/Gzip compression for JSON responses (> 1KB)
+app.use((req, res, next) => {
+  const acceptEncoding = req.headers["accept-encoding"] || "";
+  if (!/\b(br|gzip)\b/i.test(acceptEncoding)) return next();
+
+  const origJson = res.json.bind(res);
+  res.json = (body) => {
+    try {
+      const payload = JSON.stringify(body);
+      if (Buffer.byteLength(payload) < 1024) {
+        return origJson(body);
+      }
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Vary", "Accept-Encoding");
+      if (/\bbr\b/i.test(acceptEncoding)) {
+        res.setHeader("Content-Encoding", "br");
+        return res.send(zlib.brotliCompressSync(payload));
+      }
+      res.setHeader("Content-Encoding", "gzip");
+      return res.send(zlib.gzipSync(payload));
+    } catch {
+      return origJson(body);
+    }
+  };
+  next();
+});
 
 // ✅ Static uploads (served safely for both /uploads and /api/uploads)
 app.use(

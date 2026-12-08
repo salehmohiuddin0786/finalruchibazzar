@@ -133,8 +133,12 @@ export default function PartnerOrderNotifications() {
       .then((io) => {
         if (isCancelled || !io) return;
         const socketUrl = getSocketUrl();
+        const partnerToken = typeof window !== "undefined"
+          ? (localStorage.getItem("partnerToken") || localStorage.getItem("token") || "")
+          : "";
         const socket = io(socketUrl, {
           transports: ["websocket", "polling"],
+          auth: { token: partnerToken },
           reconnection: true,
           reconnectionAttempts: 20,
           reconnectionDelay: 1500,
